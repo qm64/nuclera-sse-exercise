@@ -1,0 +1,27 @@
+code,three_letter,name,kind
+A,Ala,Alanine,standard
+B,Asx,Aspartic acid or asparagine,ambiguity
+C,Cys,Cysteine,standard
+D,Asp,Aspartic acid,standard
+E,Glu,Glutamic acid,standard
+F,Phe,Phenylalanine,standard
+G,Gly,Glycine,standard
+H,His,Histidine,standard
+I,Ile,Isoleucine,standard
+J,Xle,Leucine or isoleucine,ambiguity
+K,Lys,Lysine,standard
+L,Leu,Leucine,standard
+M,Met,Methionine,standard
+N,Asn,Asparagine,standard
+O,Pyl,Pyrrolysine,non_standard
+P,Pro,Proline,standard
+Q,Gln,Glutamine,standard
+R,Arg,Arginine,standard
+S,Ser,Serine,standard
+T,Thr,Threonine,standard
+U,Sec,Selenocysteine,non_standard
+V,Val,Valine,standard
+W,Trp,Tryptophan,standard
+X,Xaa,Unspecified or unknown,ambiguity
+Y,Tyr,Tyrosine,standard
+Z,Glx,Glutamic acid or glutamine,ambiguity

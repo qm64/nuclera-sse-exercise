@@ -1,0 +1,168 @@
+# Requirements and design decisions
+
+This file is the source of the requirements for this project. It states the
+exercise requirements in summary, then the decisions made where the brief is
+silent or ambiguous. The README assumptions section links here.
+
+Decisions were made on 2026-12-02 in a spec review before design.
+
+## 1. Requirements (from the exercise brief, summarised)
+
+| ID | Requirement |
+| --- | --- |
+| R1 | A web application with a frontend and a backend. |
+| R2 | Frontend in TypeScript or JavaScript. Backend in Java or Python. |
+| R3 | A user can create an experiment: a name and 20 amino acid sequences. |
+| R4 | The application rejects an experiment whose sequences fail the design criteria (section 2). |
+| R5 | A user can view the list of created experiments. |
+| R6 | The backend stores experiments, so all users see the same list. |
+| R7 | A Dockerfile builds and runs the application. All dependencies are in the Dockerfile. |
+| R8 | The README contains the Docker command to build and run, the assumptions and limitations, and the AI tools used. |
+
+Not required: user accounts and access control, persistence across restarts,
+cloud deployment.
+
+## 2. Design criteria
+
+A sequence is a string of one-letter amino acid codes (decision D3). For one
+experiment, all 20 sequences must have:
+
+| ID | Criterion |
+| --- | --- |
+| C1 | A common prefix of at least 5 amino acids. |
+| C2 | A common postfix of at least 5 amino acids. |
+| C3 | Between the longest common prefix and the longest common postfix, more than 1 and fewer than 10 amino acids (2–9 inclusive). |
+
+Interpretation:
+
+- C3 applies to each sequence. One sequence out of range rejects the experiment.
+- Middle length = sequence length − longest common prefix − longest common
+  postfix. If the prefix and postfix overlap, the result is 0 or less, and C3
+  rejects the experiment.
+
+## 3. Decisions
+
+### D1. Packaging: one image, split later with no code change
+
+- **Decision:** one multi-stage Dockerfile. Stage 1 builds the frontend. Stage 2
+  is the backend image, and the backend serves the built frontend.
+- **Reason:** R7 asks for one Dockerfile and one Docker command. This option
+  was chosen to meet that requirement.
+- **Design rules that keep a later split easy:**
+  - The frontend calls the API on a relative path (`/api/...`).
+  - Static file serving in the backend is separate configuration that can be
+    turned off.
+  - The frontend build output is a self-contained static bundle.
+- **Production design (README):** the frontend bundle on a CDN, the backend as
+  a separate container service. No code change is necessary.
+- **Rejected:** one image with two processes (supervisor plus nginx): coupling
+  of a single image plus process management. Separate images with
+  docker-compose: does not meet R7 as written.
+
+### D2. Storage: in-memory, one process
+
+- **Decision:** in-memory store behind a repository interface. Exactly 1 worker
+  process, set in the Dockerfile with a comment that gives the reason. Writes
+  are safe for concurrent requests.
+- **Reason:** with more than one worker process, each process has its own
+  store, and users see different lists (breaks R6).
+- **README limitation:** single process; data is lost on restart; to scale
+  horizontally, replace the repository with a shared database.
+- **Rejected:** SQLite (more than the brief asks for); worker count left to
+  framework defaults (R6 can fail with no error).
+
+### D3. Alphabet: data file of IUPAC codes
+
+- **Decision:** the allowed codes come from
+  [`data/amino-acids.csv`](../../data/amino-acids.csv): all 26 IUPAC codes
+  from the table that the brief refers to
+  ([reference](../reference/iupac-amino-acid-codes.md)).
+  - Default allowed set: all 26 codes.
+  - Optional setting `ALLOWED_KINDS` filters by the `kind` column (for example
+    `standard` for the 20 standard amino acids).
+  - The server loads the file at startup and does not start if: a code is not
+    exactly one uppercase letter, a code occurs twice, or the file has no rows.
+  - Any character not in the allowed set rejects the experiment.
+- **Reason:** the brief defines a sequence by reference to the table. The
+  table lists A–Z.
+- **Counterpoint (README):** the brief says each letter is the code of "a
+  single amino acid". `B`, `J`, `X`, `Z` are ambiguity codes, so a stricter
+  reading excludes them. `ALLOWED_KINDS` makes that one setting.
+- **Rejected:** 20 standard codes as a constant; parsing the Markdown reference
+  at runtime (a documentation edit could break validation).
+
+### D4. Validation location and error reporting
+
+- **Decision:** the backend is the only place where the design criteria are
+  checked.
+  - A rejected experiment gets HTTP 422 with a list of all errors, not only the
+    first.
+  - Each error has a rule ID, a message, and the related data (for example the
+    sequence indexes, the common prefix, the middle length).
+  - The frontend checks only the input format (for example 20 non-empty lines)
+    and shows backend errors next to the input.
+  - `POST /api/validate` returns the analysis (prefix, postfix, middle for each
+    sequence, errors) without storing it. The frontend uses it for a live
+    preview.
+- **Reason:** the API can be called without the frontend; a rule copy in the
+  frontend drifts from the backend.
+- **Note:** C1 and C2 are properties of the 20 sequences together. An error for
+  C1 or C2 names the common prefix or postfix, not one "wrong" sequence.
+
+### D5. Input normalisation
+
+- **Decision:**
+  - The backend removes leading and trailing whitespace from each sequence and
+    converts it to uppercase, before the alphabet check and before `/validate`.
+  - Whitespace inside a sequence rejects it with a clear error.
+  - The frontend drops blank lines.
+  - The normalised form is stored and shown.
+- **Reason:** removing internal whitespace would join two sequences on one line
+  into one, without an error.
+
+### D6. Experiment name and ID
+
+- **Decision:**
+  - Name: leading and trailing whitespace removed, not empty, at most 100
+    characters, stored and shown as entered.
+  - Names are unique by case-insensitive comparison. A duplicate gets HTTP 409.
+    The error gives the existing experiment's ID, stored name, and creation
+    time, and states the comparison rule.
+  - Each experiment gets a sequential ID shown as `EXP-0007`, and a creation
+    time. The list shows both.
+  - The frontend renders names as text, never as HTML.
+- **Reason:** the list is shared. Each entry must be identifiable, and people
+  need an ID they can say and type when names are similar.
+
+### D7. Size limits
+
+All limits are named constants and are listed in the README.
+
+| Limit | Value | Reason |
+| --- | --- | --- |
+| Sequence length | 2,000 amino acids | The criteria do not limit prefix or postfix length. |
+| Request body | 64 KB, checked before parsing | 20 × 2,000 letters is 40 KB, plus the name and JSON overhead. |
+| Experiment count | 1,000 | The in-memory store (D2) must not grow without limit. A clear error when full. |
+
+The list endpoint returns summaries (ID, name, creation time, sequence count).
+`GET /api/experiments/{id}` returns the sequences.
+
+### D8. List freshness across users
+
+- **Decision:** the frontend fetches the list on page load, after its own
+  create, and when the window gets focus. It polls every 5 seconds while the
+  tab is visible.
+- **Reason:** a second user sees a new experiment within 5 seconds, with no
+  extra infrastructure. This works after the D1 split and with a shared
+  database.
+- **README:** push (Server-Sent Events) is the next step; with several backend
+  instances it needs a shared message channel.
+
+### D9. List display
+
+- **Decision:**
+  - The list shows newest first.
+  - A detail view shows the 20 sequences, colour-coded as prefix, middle, and
+    postfix. It uses the same rendering as the `/validate` preview.
+  - An empty list shows "No experiments yet" and a pointer to the create form.
+- **Reason:** users must be able to check what was stored.
