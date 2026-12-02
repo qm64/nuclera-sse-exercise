@@ -1,0 +1,45 @@
+# Development process
+
+This file records how the project is built and published, and the AI tools
+used. Requirements and design decisions are in
+[docs/specs/requirements.md](specs/requirements.md).
+
+## Repository and publishing
+
+- The repository is private during development. It becomes public at
+  submission, because the brief asks for a link to a public GitHub repository.
+- The exercise brief (PDF) is marked CONFIDENTIAL. It is never committed:
+  `.gitignore` excludes `*.pdf`. A file in any commit stays in the history after
+  the repository becomes public.
+- Documents in this repository summarise the brief in their own words. They do
+  not copy its text or its example sequences.
+- Command to make the repository public at submission:
+
+  ```
+  GH_TOKEN=$(gh auth token -u qm64) gh repo edit qm64/nuclera-sse-exercise \
+    --visibility public --accept-visibility-change-consequences
+  ```
+
+## Method
+
+| Step | Tool | Output |
+| --- | --- | --- |
+| 1. Spec review of the brief | paad `pushback` skill | Decisions D1–D9 in `docs/specs/requirements.md` |
+| 2. Design | superpowers `brainstorming` skill | Design spec |
+| 3. Plan | superpowers `writing-plans` skill | Implementation plan |
+| 4. Plan check against the spec | paad `alignment` skill | Corrections to the spec or plan |
+| 5. Build | superpowers `test-driven-development` skill | Code and tests |
+| 6. Review before submission | paad `agentic-review` skill | Fixes |
+| 7. README, then publish | — | Public repository |
+
+spec-kit was not used. It does the same job as the superpowers spec and plan
+skills, and it adds generated files that are larger than this exercise needs.
+
+## AI tools used
+
+The README section on AI tools comes from this log. Add a row at each step.
+
+| Date | Step | Tool | Use |
+| --- | --- | --- | --- |
+| 2026-12-02 | Repository setup | Claude Code (Claude Opus 5.5) | Initialise the repository, create the private remote |
+| 2026-12-02 | Spec review | Claude Code with paad `pushback` | Find gaps and ambiguities in the brief. Each decision was made by the author. |

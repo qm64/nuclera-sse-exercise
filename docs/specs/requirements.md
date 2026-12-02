@@ -58,6 +58,25 @@ Interpretation:
 - **Rejected:** one image with two processes (supervisor plus nginx): coupling
   of a single image plus process management. Separate images with
   docker-compose: does not meet R7 as written.
+- **Not confirmed with Nuclera.** The choice has little effect on behaviour, so
+  it was made without asking first. Section 4 lists it for discussion.
+
+Comparison on merits, without the one-Dockerfile requirement:
+
+| Factor | One image, backend serves frontend (chosen) | One image, two processes | Separate frontend and backend |
+| --- | --- | --- | --- |
+| Local run and review | Best: 1 command, 1 port | Good: 1 command | Good: `docker compose up` |
+| CORS | Not needed (same origin) | Not needed (nginx proxies) | Needed, or a proxy |
+| Independent scaling | No | No | Yes |
+| Independent deploys | No: a UI change rebuilds the backend image | No | Yes |
+| Static asset delivery | App server | nginx | CDN or nginx |
+| Failure isolation | One process | Weak: the supervisor hides a crash of one process | Yes |
+| One process for each container | Yes | No | Yes |
+| Complexity at this scale | Lowest | Highest | Medium |
+
+At the scale of this exercise, the chosen option is best. For a production
+cloud system, the separate option is best, and the design rules above make the
+change a deployment change only.
 
 ### D2. Storage: in-memory, one process
 
@@ -83,6 +102,10 @@ Interpretation:
   - The server loads the file at startup and does not start if: a code is not
     exactly one uppercase letter, a code occurs twice, or the file has no rows.
   - Any character not in the allowed set rejects the experiment.
+  - The Dockerfile copies the CSV into the image. A test confirms that the
+    image starts with the file present.
+- **How to change the alphabet (README):** to add or remove a code, edit the
+  CSV. To restrict by kind, set `ALLOWED_KINDS`. No code change is necessary.
 - **Reason:** the brief defines a sequence by reference to the table. The
   table lists A–Z.
 - **Counterpoint (README):** the brief says each letter is the code of "a
@@ -98,7 +121,8 @@ Interpretation:
   - A rejected experiment gets HTTP 422 with a list of all errors, not only the
     first.
   - Each error has a rule ID, a message, and the related data (for example the
-    sequence indexes, the common prefix, the middle length).
+    sequence indexes, the common prefix, the middle length). An invalid
+    character error gives the sequence index, the character, and its position.
   - The frontend checks only the input format (for example 20 non-empty lines)
     and shows backend errors next to the input.
   - `POST /api/validate` returns the analysis (prefix, postfix, middle for each
@@ -142,7 +166,7 @@ All limits are named constants and are listed in the README.
 | --- | --- | --- |
 | Sequence length | 2,000 amino acids | The criteria do not limit prefix or postfix length. |
 | Request body | 64 KB, checked before parsing | 20 × 2,000 letters is 40 KB, plus the name and JSON overhead. |
-| Experiment count | 1,000 | The in-memory store (D2) must not grow without limit. A clear error when full. |
+| Experiment count | 1,000 | The in-memory store (D2) must not grow without limit. When full, a create gets HTTP 409 with a clear message: the request conflicts with the state of the store. (507 is a WebDAV storage code, so it is not used.) |
 
 The list endpoint returns summaries (ID, name, creation time, sequence count).
 `GET /api/experiments/{id}` returns the sequences.
@@ -166,3 +190,17 @@ The list endpoint returns summaries (ID, name, creation time, sequence count).
     postfix. It uses the same rendering as the `/validate` preview.
   - An empty list shows "No experiments yet" and a pointer to the create form.
 - **Reason:** users must be able to check what was stored.
+
+## 4. Questions for Nuclera
+
+Only Nuclera can answer these. Each answer can change a decision. Until then,
+the decision stands and the README records it as an assumption.
+
+| Question | Decision it affects | Effect of a "yes" |
+| --- | --- | --- |
+| Is docker-compose with separate frontend and backend images acceptable? | D1 | Use separate images now. |
+| Do real designs use ambiguity codes (`B`, `J`, `X`, `Z`)? | D3 | No effect on the default (all 26 allowed). A "no" supports `ALLOWED_KINDS=standard,non_standard`. |
+| Do users paste sequences that are line-wrapped or in groups with spaces? | D5 | Remove internal whitespace instead of rejecting it. |
+| Are experiments often re-runs with the same name? | D6 | Allow duplicate names; the ID identifies each entry. |
+| Are real sequences longer than 2,000 amino acids? | D7 | Increase the length limit and the request body limit. |
+| Do users expect other users' new experiments to appear at once? | D8 | Push updates with Server-Sent Events. |
