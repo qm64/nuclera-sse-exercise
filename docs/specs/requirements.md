@@ -81,8 +81,8 @@ change a deployment change only.
 ### D2. Storage: in-memory, one process
 
 - **Decision:** in-memory store behind a repository interface. Exactly 1 worker
-  process, set in the Dockerfile with a comment that gives the reason. Writes
-  are safe for concurrent requests.
+  process, set in the Dockerfile with a comment that gives the reason. Two
+  requests that write to the store at the same time cannot corrupt it.
 - **Reason:** with more than one worker process, each process has its own
   store, and users see different lists (breaks R6).
 - **README limitation:** single process; data is lost on restart; to scale
@@ -141,8 +141,25 @@ change a deployment change only.
   - Whitespace inside a sequence rejects it with a clear error.
   - The frontend drops blank lines.
   - The normalised form is stored and shown.
-- **Reason:** removing internal whitespace would join two sequences on one line
-  into one, without an error.
+- **Rule:** change the input only when the change cannot change its meaning.
+  Reject the input when its meaning is unclear.
+- **Whitespace:** one definition everywhere: Python `str.isspace()`. This
+  includes space, tab, `\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029, and
+  Unicode spaces such as U+00A0 (non-breaking space).
+- **Line endings:** the frontend splits the text box on `\r\n`, `\r`, or `\n`
+  (Windows, classic Mac OS, Linux and macOS). A line with only whitespace is
+  blank. The API does not split lines: each sequence is one JSON string.
+
+| Input | Action | Reason |
+| --- | --- | --- |
+| Whitespace before or after a sequence, including line endings | Remove | Not visible, no meaning, comes from copy and paste. Rejecting it would reject a correct paste from Windows. |
+| Lowercase letters | Convert to uppercase | The codes have one meaning in either case. |
+| Blank lines | Drop (frontend) | Not a sequence. |
+| Whitespace inside a sequence, including line endings | Reject | Grouping or two sequences: unclear. Removing it would join two sequences on one line without an error. |
+| Characters that look empty but are not whitespace (zero-width space U+200B, byte order mark U+FEFF) | Reject | Not in the alphabet. The error shows the code point, because the user cannot see the character. |
+| Line numbers or labels, FASTA headers (`>name`) | Reject | Another file format; not supported. |
+| `*` (stop), `-` (gap) | Reject | Not in the alphabet (D3). |
+| Full-width letters (`ＭＫＴ`) | Reject | Rare. Converting them needs Unicode normalisation, one more concept to explain. |
 
 ### D6. Experiment name and ID
 
@@ -190,6 +207,43 @@ The list endpoint returns summaries (ID, name, creation time, sequence count).
     postfix. It uses the same rendering as the `/validate` preview.
   - An empty list shows "No experiments yet" and a pointer to the create form.
 - **Reason:** users must be able to check what was stored.
+
+### D10. Stack
+
+- **Decision:** backend in Python with FastAPI. Frontend in TypeScript with
+  React, built with Vite, with no other runtime libraries. Dependencies are
+  pinned with pip (`requirements.txt`) and npm (`package-lock.json`).
+- **Reason:** the smallest readable setup for each part.
+  - FastAPI checks request shapes from type declarations and publishes the
+    OpenAPI contract with no extra work.
+  - One FastAPI process runs one event loop. The store still uses an explicit
+    lock, so that its safety is visible in the code (D2;
+    [design](design.md) section 6).
+  - React is the most common frontend library, and it escapes text by default
+    (D6).
+- **Rejected:**
+  - Flask: needs 2–3 extra libraries for request checks and OpenAPI.
+  - Spring Boot: about 3× more code and configuration.
+  - Plain TypeScript: about 2× more frontend code, and safe rendering depends
+    on discipline.
+  - Svelte: less common with reviewers.
+  - uv: faster than pip, but one more tool to explain.
+
+### D11. Tests
+
+- **Decision:** a `test` stage in the Dockerfile.
+  `docker build --target test .` runs all backend and frontend tests with
+  nothing else installed. No browser end-to-end tests; the README has a short
+  manual checklist for the user interface.
+- **Reason:** the backend API tests and the frontend unit tests cover the
+  logic. A browser test tool adds about 400 MB and a slower test run.
+
+### D12. No description field
+
+- **Decision:** an experiment has only a name and 20 sequences. The README
+  lists an optional description field as a possible extension.
+- **Reason:** the brief says an experiment "consists of" a name and 20
+  sequences. An extra field risks being read as scope creep.
 
 ## 4. Questions for Nuclera
 

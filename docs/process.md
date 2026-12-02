@@ -43,3 +43,4 @@ The README section on AI tools comes from this log. Add a row at each step.
 | --- | --- | --- | --- |
 | 2026-12-02 | Repository setup | Claude Code (Claude Opus 5.5) | Initialise the repository, create the private remote |
 | 2026-12-02 | Spec review | Claude Code with paad `pushback` | Find gaps and ambiguities in the brief. Each decision was made by the author. |
+| 2026-12-02 | Design | Claude Code with superpowers `brainstorming`, plus an independent builder-check subagent | Propose options and draft `docs/specs/design.md`. The author chose the stack (D10), tests (D11), scope (D12), and the store lock. |
