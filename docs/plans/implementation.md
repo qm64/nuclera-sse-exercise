@@ -6,14 +6,14 @@
 
 **Architecture:** A FastAPI backend holds all rules and the in-memory store, and serves the built React frontend from the same origin. The validation logic is pure functions with no web code. The store is behind a repository interface, which is the cloud boundary.
 
-**Tech Stack:** Python 3.14, FastAPI, Uvicorn, pytest, httpx; Node 22, React, TypeScript, Vite, Vitest; Docker.
+**Tech Stack:** Python 3.14, FastAPI, Uvicorn, pytest, httpx2; Node 22, React, TypeScript, Vite, Vitest; Docker.
 
 **Spec:** [docs/specs/design.md](../specs/design.md), which refers to the decisions in [docs/specs/requirements.md](../specs/requirements.md). Read both before Task 1.
 
 ## Global Constraints
 
 - Python 3.14 (`python:3.14-slim`). Node 22 (`node:22-slim`).
-- Backend runtime dependencies: `fastapi`, `uvicorn` only. Backend test dependencies: `pytest`, `httpx` only. Pin each with `==` to the latest release at implementation time.
+- Backend runtime dependencies: `fastapi`, `uvicorn` only. Backend test dependencies: `pytest`, `httpx2` only (Starlette's test client asks for `httpx2`; `httpx` gives a deprecation warning). Pin each with `==` to the latest release at implementation time.
 - Frontend runtime dependencies: `react`, `react-dom` only. Dev dependencies: what the Vite `react-ts` template installs, plus `vitest`. No router, no state library, no CSS framework, no component test library.
 - Constants (backend `app/config.py`), exact values: `REQUIRED_SEQUENCE_COUNT = 20`, `MIN_PREFIX_LENGTH = 5`, `MIN_POSTFIX_LENGTH = 5`, `MIN_MIDDLE_LENGTH = 2`, `MAX_MIDDLE_LENGTH = 9`, `MAX_SEQUENCE_LENGTH = 2000`, `MAX_NAME_LENGTH = 100`, `MAX_REQUEST_BODY_BYTES = 64 * 1024`, `MAX_EXPERIMENTS = 1000`.
 - Constants (frontend `src/constants.ts`): `REQUIRED_SEQUENCE_COUNT = 20`, `PREVIEW_DEBOUNCE_MS = 300`, `LIST_POLL_INTERVAL_MS = 5000`.
@@ -56,7 +56,7 @@ Spec-implied failures that no decision names directly. Each has a test in its ow
 
 - [ ] **Step 1: Set up the environment**
 
-`backend/requirements.txt`: `fastapi==<latest>`, `uvicorn==<latest>`. `backend/requirements-dev.txt`: `-r requirements.txt`, `pytest==<latest>`, `httpx==<latest>`. `backend/pytest.ini`: `[pytest]` with `testpaths = tests` and `pythonpath = .`. Add to `.gitignore`: `.venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/`, `dist/`.
+`backend/requirements.txt`: `fastapi==<latest>`, `uvicorn==<latest>`. `backend/requirements-dev.txt`: `-r requirements.txt`, `pytest==<latest>`, `httpx2==<latest>`. `backend/pytest.ini`: `[pytest]` with `testpaths = tests` and `pythonpath = .`. Add to `.gitignore`: `.venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/`, `dist/`.
 
 Run: `cd backend && python3.14 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
 Expected: installs with no error.
