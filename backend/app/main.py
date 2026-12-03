@@ -1,10 +1,14 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.alphabet import load_alphabet
 from app.api import create_api_router, error_response
-from app.config import API_DOCS_URL, API_OPENAPI_URL, Settings
+from app.body_limit import BodySizeLimitMiddleware
+from app.config import API_DOCS_URL, API_OPENAPI_URL, MAX_REQUEST_BODY_BYTES, Settings
 from app.repository import InMemoryExperimentRepository
 from app.validation import Rule, RuleViolation
 
@@ -26,5 +30,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.alphabet = load_alphabet(settings.alphabet_csv, settings.allowed_kinds)
     app.state.repository = InMemoryExperimentRepository(settings.max_experiments)
     app.add_exception_handler(RequestValidationError, handle_request_shape_error)
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_REQUEST_BODY_BYTES)
     app.include_router(create_api_router())
+    if settings.serve_frontend:
+        _mount_frontend(app, settings.frontend_dist)
     return app
+
+
+def _mount_frontend(app: FastAPI, frontend_dist: Path) -> None:
+    # StaticFiles checks the directory only at the first request; fail at startup instead.
+    if not frontend_dist.is_dir():
+        raise RuntimeError(f"Frontend build directory does not exist: {frontend_dist}")
+    # Mounted after the API router so that /api routes win.
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
