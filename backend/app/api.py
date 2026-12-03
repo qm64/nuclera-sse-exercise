@@ -151,6 +151,7 @@ def store_full_violation(limit: int) -> RuleViolation:
 
 
 # --- Routes -----------------------------------------------------------------
+# response_model_exclude_none keeps absent error fields absent (design 7.3).
 # Each route returns data (FastAPI checks it against response_model) or, for
 # a failure, the result of error_response.
 
@@ -162,7 +163,7 @@ def create_api_router() -> APIRouter:
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @router.post("/validate", response_model=AnalysisModel)
+    @router.post("/validate", response_model=AnalysisModel, response_model_exclude_none=True)
     async def validate(body: ValidateRequest, request: Request):
         # Nothing is stored: the live preview calls this on every pause in typing.
         analysis = analyse_sequences(body.sequences, request.app.state.alphabet)
@@ -172,6 +173,7 @@ def create_api_router() -> APIRouter:
         "/experiments",
         status_code=status.HTTP_201_CREATED,
         response_model=ExperimentDetailModel,
+        response_model_exclude_none=True,
         responses={409: {"model": ErrorBodyModel}, 422: {"model": ErrorBodyModel}},
     )
     async def create_experiment(body: CreateExperimentRequest, request: Request):
@@ -205,6 +207,7 @@ def create_api_router() -> APIRouter:
     @router.get(
         "/experiments/{experiment_id}",
         response_model=ExperimentDetailModel,
+        response_model_exclude_none=True,
         responses={404: {"model": ErrorBodyModel}},
     )
     async def get_experiment(experiment_id: str, request: Request):

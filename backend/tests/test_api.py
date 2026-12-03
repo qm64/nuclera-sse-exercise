@@ -102,3 +102,10 @@ def test_d7_many_short_sequences_are_rejected_by_count(client):
 
 def test_d6_name_is_stored_as_text(client):
     assert create(client, name="<b>x</b>").json()["name"] == "<b>x</b>"
+
+
+def test_d4_validate_leaves_out_absent_error_fields(client):
+    errors = client.post("/api/validate", json={"sequences": REJECT_SET}).json()["errors"]
+    prefix_error = next(e for e in errors if e["rule"] == "prefix_too_short")
+    assert "sequence_numbers" not in prefix_error
+    assert all(value is not None for e in errors for value in e.values())
