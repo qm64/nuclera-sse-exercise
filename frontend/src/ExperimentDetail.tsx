@@ -7,6 +7,8 @@ import { SequencePreview } from './SequencePreview'
 
 interface ExperimentDetailProps {
   id: string
+  // A new value loads the experiment again.
+  reloadToken: number
 }
 
 // The state names the id it belongs to, so a result for an old id is never shown under a new id.
@@ -14,7 +16,7 @@ type DetailState =
   | { id: string; experiment: ExperimentDetailData }
   | { id: string; failure: string[] }
 
-export function ExperimentDetail({ id }: ExperimentDetailProps) {
+export function ExperimentDetail({ id, reloadToken }: ExperimentDetailProps) {
   const [state, setState] = useState<DetailState | null>(null)
   const [latestOnly] = useState(createLatestOnly)
 
@@ -23,7 +25,7 @@ export function ExperimentDetail({ id }: ExperimentDetailProps) {
       if (!result) return
       setState(result.ok ? { id, experiment: result.value } : { id, failure: formatViolations(result.errors) })
     })
-  }, [id, latestOnly])
+  }, [id, reloadToken, latestOnly])
 
   if (!state || state.id !== id) return <section className="experiment-detail"><p>Loading...</p></section>
   if ('failure' in state) {
