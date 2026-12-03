@@ -61,7 +61,7 @@ The brief does not settle some points. [docs/specs/requirements.md](docs/specs/r
 
 - **Split (D1).** Put the frontend bundle on a CDN. Run the backend as a separate container service. The frontend already calls `/api` on a relative path, so this needs no code change. This project uses one image because the brief asks for "a Dockerfile".
 - **Database (D2).** Replace the in-memory store with a shared database. A unique index on the lowercase name replaces the lock in the store.
-- **Push (D8).** The frontend now polls the list every 5 seconds. Server-Sent Events can replace this. With several backend instances, they need a shared message channel.
+- **Push (D8).** At this time, the frontend polls the list every 5 seconds while the browser tab is visible. Server-Sent Events can replace this. With several backend instances, they need a shared message channel.
 
 ## Questions for Nuclera
 
@@ -88,11 +88,11 @@ Checks:
 
 - [ ] Before the first create, the list shows "No experiments yet".
 - [ ] After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
-- [ ] Add a blank line in the middle of the text and a `1` in the fifth sequence. The error gives the line number that the text box shows.
-- [ ] Remove the changes. Enter a name and click "Create". The experiment is created and the inputs clear.
-- [ ] Create again with the same name in lowercase. The message names `EXP-0001`, and the list selects that experiment.
+- [ ] Add a blank line before the fifth sequence, and add a `1` to the fifth sequence. A message starts with "Line 6:" (the line that the text box shows). It names the character `1` and its position. The count still shows "20 of 20 sequences".
+- [ ] Remove the blank line and the `1`. Enter a name and click "Create". The experiment is created and both inputs clear.
+- [ ] Paste the 20 sequences again. Enter the same name in lowercase and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
 - [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
-- [ ] Paste a name of 101 characters. The field keeps all of it. "Create" shows the `name_too_long` error.
-- [ ] Create an experiment in window 1. Window 2 shows it within 5 seconds.
+- [ ] Paste the 20 sequences again. Paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
+- [ ] Paste the 20 sequences again. Create an experiment with a new name in window 1. Window 2 shows it within 5 seconds.
 - [ ] Click a row in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
-- [ ] Create an experiment named `<b>x</b>`. The list shows those characters as text, not as bold text.
+- [ ] Paste the 20 sequences again. Create an experiment named `<b>x</b>`. The list shows those characters as text, not as bold text.
