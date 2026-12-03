@@ -128,7 +128,7 @@ Checks:
 
 The next checks need a slow or offline network. In the Network panel, use the throttling menu (it shows "No throttling" at first). In Chrome, "Add custom profile" makes a profile with a fixed latency. Set the throttling back to "No throttling" after each check.
 
-13. [ ] Click an experiment ID. Set throttling to "Offline". Click a different experiment ID: the detail view shows "Cannot reach the server". Set throttling to "No throttling". Click the same ID again: the detail view shows the experiment.
+13. [ ] Click an experiment ID. Set throttling to "Offline". Click a different experiment ID: the detail view shows "Cannot reach the server". Set throttling to "No throttling". Click the same ID again: the detail view shows the experiment. While the network is offline, the list can also show "Could not refresh the list. Cannot reach the server" after a 5-second poll; this message clears at the next poll after you set "No throttling".
 14. [ ] Reset the sequences. Select all text in the "Name" box, then enter `Run D`. Set a custom profile with a latency of 3,000 ms. Click "Create", then try to type in the "Name" box before the answer comes: the text does not change. When the experiment is created, both inputs clear.
 15. [ ] Set a custom profile with a latency of 7,000 ms. Wait 20 seconds. The Network panel shows `GET /api/experiments` requests that finish with status 200, not a row of cancelled requests. Create an experiment in the other window (not throttled): this window shows it within 20 seconds.
 16. [ ] Set a custom profile with a latency of 11,000 ms. Click "Refresh". After 10 seconds, the list shows "Could not refresh the list. The server did not answer within 10 seconds".
