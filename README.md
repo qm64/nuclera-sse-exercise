@@ -85,12 +85,14 @@ The tests do not use a browser. Check the interface by hand.
 Set up:
 
 1. Start the application with the "Run" command above. Open <http://localhost:8000> in two browser windows.
-2. Make 20 valid sequences. Run this command in the repository root, then copy its output. Many checks paste these 20 sequences; if you copy other text, run the command again and copy its output. Paste them into the "Sequences" box:
+2. Make 20 valid sequences. Run this command in the repository root, then copy its output and paste it into the "Sequences" box:
 
    ```
    python3 -c "import sys; sys.path.insert(0, 'backend'); from tests.sequence_sets import ACCEPT_SET; print('\n'.join(ACCEPT_SET))"
    ```
-3. "Reset the sequences" in a check means: click in the "Sequences" box, press Cmd+A (macOS) or Ctrl+A (Windows, Linux) to select all its text, then paste. The paste replaces all text in the box, including your changes, with the 20 valid sequences from the clipboard.
+3. "Reset the sequences" in a check means:
+   1. Run the command in step 2 again and copy its output.
+   2. Click in the "Sequences" box. Press Cmd+A, then Cmd+V (on Windows and Linux: Ctrl+A, then Ctrl+V). This replaces all text in the box, including your changes, with the 20 valid sequences.
 
 Checks:
 
@@ -98,7 +100,7 @@ Checks:
 2. [ ] After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
 3. [ ] Add a blank line before the fifth sequence. In the fifth sequence, replace the 9th character (in the middle section) with `1`. The only message is "Line 6: '1' at position 9 is not an allowed amino acid code". "Line 6" is the line that the text box shows. The count still shows "20 of 20 sequences", because blank lines are not sequences.
 4. [ ] Reset the sequences. This removes the blank line and the `1`. Enter the name `Run A` and click "Create". The experiment is created and both inputs clear.
-5. [ ] Paste the 20 sequences into the empty "Sequences" box. Enter the name `run a` (the name from check 4, in lowercase) and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
+5. [ ] Reset the sequences. Enter the name `run a` (the name from check 4, in lowercase) and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
 6. [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
 7. [ ] Reset the sequences. Select all text in the "Name" box, then paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
 8. [ ] Reset the sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter a new name. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
