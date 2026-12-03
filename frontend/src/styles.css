@@ -59,7 +59,9 @@ body {
   position: absolute;
   inset: 0;
   margin: 0;
-  font: inherit;
+  /* Not the font shorthand: it would also reset line-height, and the numbers would drift from the lines. */
+  font-family: inherit;
+  font-size: inherit;
   /* The extra bottom padding lets the gutter scroll as far as the text box, which also has a horizontal scroll bar. */
   padding: 0.4rem 0.5rem 2rem;
   text-align: right;
