@@ -10,13 +10,13 @@ def rules(analysis):
 def errors_for(analysis, rule):
     return [error for error in analysis.errors if error.rule == rule]
 
-def test_acceptance_set_like_brief_is_accepted():
+def test_c1_c2_c3_accept_set_is_accepted():
     analysis = analyse_sequences(ACCEPT_SET, ALL_CODES)
     assert analysis.valid and analysis.errors == ()
     assert (analysis.prefix, analysis.postfix) == ("ACDEFGH", "KLMNPQ")
     assert {s.middle_length for s in analysis.sequences} == {5, 6, 7, 8, 9}
 
-def test_acceptance_set_like_brief_is_rejected():
+def test_c1_c3_reject_set_is_rejected():
     analysis = analyse_sequences(REJECT_SET, ALL_CODES)
     assert not analysis.valid
     assert rules(analysis) == {Rule.PREFIX_TOO_SHORT, Rule.MIDDLE_LENGTH}
