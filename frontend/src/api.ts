@@ -1,3 +1,5 @@
+import { REQUEST_TIMEOUT_MS } from './constants'
+
 export interface RuleViolation {
   rule: string
   message: string
@@ -17,6 +19,10 @@ export interface ExperimentDetail extends ExperimentSummary { sequences: string[
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; status: number; errors: RuleViolation[] }
 
 const NETWORK_ERROR: RuleViolation = { rule: 'network', message: 'Cannot reach the server' }
+const TIMEOUT_ERROR: RuleViolation = {
+  rule: 'timeout',
+  message: `The server did not answer within ${REQUEST_TIMEOUT_MS / 1000} seconds`,
+}
 
 // The error body is not always the expected shape (for example a proxy error page).
 function unexpectedResponse(status: number): RuleViolation {
@@ -35,11 +41,16 @@ async function readErrors(response: Response): Promise<RuleViolation[]> {
 
 async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   let response: Response
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout
   try {
-    response = await fetch(path, init)
+    response = await fetch(path, { ...init, signal })
   } catch (error) {
     // An aborted request must reach the caller, so that latestOnly can ignore it.
     if (error instanceof DOMException && error.name === 'AbortError') throw error
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      return { ok: false, status: 0, errors: [TIMEOUT_ERROR] }
+    }
     return { ok: false, status: 0, errors: [NETWORK_ERROR] }
   }
   if (!response.ok) return { ok: false, status: response.status, errors: await readErrors(response) }

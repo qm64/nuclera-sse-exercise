@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { listExperiments } from './api'
 import type { ExperimentSummary } from './api'
 import { LIST_POLL_INTERVAL_MS } from './constants'
@@ -18,9 +18,13 @@ export function ExperimentList({ refreshToken, selectedId, onSelect }: Experimen
   const [failure, setFailure] = useState<string[]>([])
   // Overlapping fetches (poll, focus and button) must not apply an old answer over a new one.
   const [latestOnly] = useState(createLatestOnly)
+  const fetchesInFlight = useRef(0)
 
   const refresh = useCallback(async () => {
-    const result = await latestOnly.run(signal => listExperiments(signal))
+    fetchesInFlight.current += 1
+    const result = await latestOnly.run(signal => listExperiments(signal)).finally(() => {
+      fetchesInFlight.current -= 1
+    })
     if (!result) return
     if (result.ok) {
       setExperiments(result.value)
@@ -31,6 +35,12 @@ export function ExperimentList({ refreshToken, selectedId, onSelect }: Experimen
     }
   }, [latestOnly])
 
+  // A poll or focus event must not abort a fetch in flight: on a slow link each
+  // fetch would abort the one before it, and the list would never update.
+  const refreshInBackground = useCallback(() => {
+    if (fetchesInFlight.current === 0) void refresh()
+  }, [refresh])
+
   // Runs on mount and on each new refreshToken.
   useEffect(() => {
     // The state is set after the network answer, not during the effect.
@@ -40,15 +50,15 @@ export function ExperimentList({ refreshToken, selectedId, onSelect }: Experimen
 
   useEffect(() => {
     const timer = setInterval(() => {
-      if (shouldPollNow(document.visibilityState)) void refresh()
+      if (shouldPollNow(document.visibilityState)) refreshInBackground()
     }, LIST_POLL_INTERVAL_MS)
-    const handleFocus = () => void refresh()
+    const handleFocus = () => refreshInBackground()
     window.addEventListener('focus', handleFocus)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', handleFocus)
     }
-  }, [refresh])
+  }, [refreshInBackground])
 
   return (
     <section className="experiment-list">
