@@ -85,7 +85,7 @@ The tests do not use a browser. Check the interface by hand.
 Set up:
 
 1. Start the application with the "Run" command above. Open <http://localhost:8000> in two browser windows.
-2. Make 20 valid sequences. Run this command in the repository root, then paste its output into the "Sequences" box:
+2. Make 20 valid sequences. Run this command in the repository root, then copy its output. Many checks paste these 20 sequences; if you copy other text, run the command again and copy its output. Paste them into the "Sequences" box:
 
    ```
    python3 -c "import sys; sys.path.insert(0, 'backend'); from tests.sequence_sets import ACCEPT_SET; print('\n'.join(ACCEPT_SET))"
@@ -96,15 +96,15 @@ Checks:
 1. [ ] Before the first create, the list shows "No experiments yet".
 2. [ ] After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
 3. [ ] Add a blank line before the fifth sequence. In the fifth sequence, replace the 9th character (in the middle section) with `1`. The only message is "Line 6: '1' at position 9 is not an allowed amino acid code". "Line 6" is the line that the text box shows. The count still shows "20 of 20 sequences", because blank lines are not sequences.
-4. [ ] Remove the blank line and the `1`. Enter a name and click "Create". The experiment is created and both inputs clear.
-5. [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Enter the name from the previous step, in lowercase, and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
+4. [ ] Select all text in the "Sequences" box, then paste the 20 sequences. This removes the blank line and the `1`. Enter the name `Run A` and click "Create". The experiment is created and both inputs clear.
+5. [ ] Paste the 20 sequences into the empty "Sequences" box. Enter the name `run a` (the name from check 4, in lowercase) and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
 6. [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
 7. [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
 8. [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter a new name. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
 9. [ ] Click an experiment ID in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
 10. [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
 11. [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Replace the fifth line with `ACDEFGHKLMNPQ` (the prefix and the postfix, with no middle). In the preview, row 5 marks the prefix and the postfix and does not say "overlap". A message starts with "Line 5: There is no middle section".
-12. [ ] Open the browser developer tools, Network panel. Select all text in the "Sequences" box, then paste the 20 sequences. Enter the name of an existing experiment, in uppercase, and click "Create". A `GET /api/experiments` request follows the `POST` with status 409 at once, not at the next 5-second poll.
+12. [ ] Open the browser developer tools, Network panel. Select all text in the "Sequences" box, then paste the 20 sequences. Enter the name `RUN A` (the name from check 4, in uppercase) and click "Create". A `GET /api/experiments` request follows the `POST` with status 409 at once, not at the next 5-second poll.
 
 The next checks need a slow or offline network. In the browser developer tools, Network panel, use the throttling menu. In Chrome, "Add custom profile" makes a profile with a fixed latency. Set the throttling back to "No throttling" after each check.
 
