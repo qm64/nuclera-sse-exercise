@@ -103,3 +103,12 @@ Checks:
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter a new name. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
 - [ ] Click an experiment ID in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Replace the fifth line with `ACDEFGHKLMNPQ` (the prefix and the postfix, with no middle). In the preview, row 5 marks the prefix and the postfix and does not say "overlap". A message starts with "Line 5: There is no middle section".
+- [ ] Open the browser developer tools, Network panel. Select all text in the "Sequences" box, then paste the 20 sequences. Enter the name of an existing experiment, in uppercase, and click "Create". A `GET /api/experiments` request follows the `POST` with status 409 at once, not at the next 5-second poll.
+
+The next checks need a slow or offline network. In the browser developer tools, Network panel, use the throttling menu. In Chrome, "Add custom profile" makes a profile with a fixed latency. Set the throttling back to "No throttling" after each check.
+
+- [ ] Click an experiment ID. Set throttling to "Offline". Click a different experiment ID: the detail view shows "Cannot reach the server". Set throttling to "No throttling". Click the same ID again: the detail view shows the experiment.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Enter a new name. Set a custom profile with a latency of 3,000 ms. Click "Create", then try to type in the "Name" box before the answer comes: the text does not change. When the experiment is created, both inputs clear.
+- [ ] Set a custom profile with a latency of 7,000 ms. Wait 20 seconds. The Network panel shows `GET /api/experiments` requests that finish with status 200, not a row of cancelled requests. Create an experiment in the other window (not throttled): this window shows it within 20 seconds.
+- [ ] Set a custom profile with a latency of 11,000 ms. Click "Refresh". After 10 seconds, the list shows "Could not refresh the list. The server did not answer within 10 seconds".
