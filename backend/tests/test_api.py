@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import MAX_REQUEST_BODY_BYTES
 from app.main import create_app
 from tests.sequence_sets import ACCEPT_SET, REJECT_SET
 
@@ -99,6 +100,14 @@ def test_d7_many_short_sequences_are_rejected_by_count(client):
     response = create(client, sequences=["A"] * 1000)
     assert response.status_code == 422
     assert "sequence_count" in {e["rule"] for e in response.json()["errors"]}
+
+
+@pytest.mark.parametrize("sequences", [["!"] * 12000, [""] * 16000, ["A A"] * 9000])
+def test_d7_response_is_not_larger_than_the_request_limit(client, sequences):
+    # Without a bound, a 64 KB request gave a response of several MB.
+    response = client.post("/api/validate", json={"sequences": sequences})
+    assert response.status_code == 200
+    assert len(response.content) < MAX_REQUEST_BODY_BYTES
 
 
 def test_d6_name_is_stored_as_text(client):

@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from enum import StrEnum, auto
 
 from app.config import (
+    MAX_ANALYSED_SEQUENCES,
     MAX_MIDDLE_LENGTH,
     MAX_NAME_LENGTH,
-    MAX_REPORTED_INVALID_CHARACTERS,
+    MAX_REPORTED_POSITIONS,
     MAX_SEQUENCE_LENGTH,
     MIN_MIDDLE_LENGTH,
     MIN_POSTFIX_LENGTH,
@@ -80,6 +81,9 @@ def analyse_sequences(raw_sequences: Sequence[str], alphabet: frozenset[str]) ->
                 details={"expected": REQUIRED_SEQUENCE_COUNT, "actual": len(normalised)},
             )
         )
+    # Far too many sequences is a paste error; one error per sequence would only make the response large.
+    if len(normalised) > MAX_ANALYSED_SEQUENCES:
+        return Analysis(False, "", "", (), tuple(errors))
 
     # Step 3: each sequence.
     for number, sequence in enumerate(normalised, start=1):
@@ -136,7 +140,10 @@ def _check_sequence(number: int, sequence: str, alphabet: frozenset[str]) -> lis
                 Rule.INNER_WHITESPACE,
                 number,
                 f"Whitespace at position {whitespace_positions[0]}; sequences must not contain whitespace",
-                {"positions": whitespace_positions},
+                {
+                    "positions": whitespace_positions[:MAX_REPORTED_POSITIONS],
+                    "count": len(whitespace_positions),
+                },
             )
         )
 
@@ -160,7 +167,7 @@ def _check_sequence(number: int, sequence: str, alphabet: frozenset[str]) -> lis
                 {
                     "invalid": [
                         {"character": c, "code_point": f"U+{ord(c):04X}", "position": p}
-                        for p, c in invalid[:MAX_REPORTED_INVALID_CHARACTERS]
+                        for p, c in invalid[:MAX_REPORTED_POSITIONS]
                     ],
                     "count": len(invalid),
                 },

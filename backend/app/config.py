@@ -12,8 +12,10 @@ MAX_SEQUENCE_LENGTH = 2000
 MAX_NAME_LENGTH = 100
 MAX_REQUEST_BODY_BYTES = 64 * 1024
 MAX_EXPERIMENTS = 1000
-# Bounds the response size: one 64 KB request can hold about 64,000 bad characters.
-MAX_REPORTED_INVALID_CHARACTERS = 20
+# These two bound the response size. One 64 KB request can hold about 64,000
+# bad characters, or about 16,000 sequences that each give an error.
+MAX_REPORTED_POSITIONS = 20
+MAX_ANALYSED_SEQUENCES = 2 * REQUIRED_SEQUENCE_COUNT
 
 API_PREFIX = "/api"
 API_DOCS_URL = f"{API_PREFIX}/docs"

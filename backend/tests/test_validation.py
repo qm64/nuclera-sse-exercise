@@ -1,6 +1,6 @@
 import pytest
 
-from app.config import MAX_REPORTED_INVALID_CHARACTERS
+from app.config import MAX_ANALYSED_SEQUENCES, MAX_REPORTED_POSITIONS
 from app.validation import Rule, analyse_sequences, validate_name
 from tests.sequence_sets import ACCEPT_SET, ALL_CODES, REJECT_SET, build_set, make_middles
 
@@ -61,7 +61,7 @@ def test_d5_inner_whitespace_is_rejected():
     sequences = list(ACCEPT_SET)
     sequences[2] = sequences[2][:7] + " " + sequences[2][7:]
     [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INNER_WHITESPACE)
-    assert error.sequence_numbers == (3,) and error.details == {"positions": [8]}
+    assert error.sequence_numbers == (3,) and error.details == {"positions": [8], "count": 1}
     assert error.message == (
         "Whitespace at position 8; sequences must not contain whitespace"
     )
@@ -174,6 +174,23 @@ def test_d3_invalid_list_is_capped_and_count_is_total():
     sequences = list(ACCEPT_SET)
     sequences[0] = "1" * 50
     [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INVALID_CHARACTER)
-    assert len(error.details["invalid"]) == MAX_REPORTED_INVALID_CHARACTERS
+    assert len(error.details["invalid"]) == MAX_REPORTED_POSITIONS
     assert error.details["count"] == 50
     assert error.message.endswith("(49 more)")
+
+
+def test_d7_whitespace_positions_are_capped_with_a_count():
+    sequences = list(ACCEPT_SET)
+    sequences[0] = "A" + " " * (MAX_REPORTED_POSITIONS + 5) + "A"
+    [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INNER_WHITESPACE)
+    assert error.details["positions"] == list(range(2, MAX_REPORTED_POSITIONS + 2))
+    assert error.details["count"] == MAX_REPORTED_POSITIONS + 5
+
+def test_d7_too_many_sequences_give_only_the_count_error():
+    analysis = analyse_sequences(["!"] * (MAX_ANALYSED_SEQUENCES + 1), ALL_CODES)
+    assert [error.rule for error in analysis.errors] == [Rule.SEQUENCE_COUNT]
+    assert analysis.sequences == () and not analysis.valid
+
+def test_d7_sequences_up_to_the_analysis_limit_are_each_checked():
+    analysis = analyse_sequences(["!"] * MAX_ANALYSED_SEQUENCES, ALL_CODES)
+    assert len(errors_for(analysis, Rule.INVALID_CHARACTER)) == MAX_ANALYSED_SEQUENCES
