@@ -10,3 +10,14 @@ it('D5 drops blank lines and keeps text-box line numbers', () => {
 it('D5 leaves normalisation to the backend', () => {
   expect(parseSequenceInput(' aaa ')[0].text).toBe(' aaa ')
 })
+it('D5 treats as blank exactly the characters of Python str.isspace()', () => {
+  // The backend list: python3 -c "print([hex(i) for i in range(0x110000) if chr(i).isspace()])"
+  const pythonWhitespace = '\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0       '
+    + '         　'
+  for (const character of pythonWhitespace.replace(/[\n\r]/g, '')) {
+    expect(parseSequenceInput(`AAA\n${character}`), `U+${character.codePointAt(0)?.toString(16)}`).toHaveLength(1)
+  }
+})
+it('D5 keeps a line with only a byte order mark, so that the backend rejects it', () => {
+  expect(parseSequenceInput('﻿')).toEqual([{ text: '﻿', lineNumber: 1 }])
+})
