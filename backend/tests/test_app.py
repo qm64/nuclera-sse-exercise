@@ -39,6 +39,17 @@ def test_d1_serves_frontend_when_enabled(test_settings, tmp_path):
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
+def test_d1_browser_checks_for_a_new_index_page_and_caches_hashed_assets(test_settings, tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id='root'></div>")
+    (dist / "assets" / "index-abc123.js").write_text("// bundle")
+    client = TestClient(create_app(replace(test_settings, serve_frontend=True, frontend_dist=dist)))
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert client.get("/index.html").headers["cache-control"] == "no-cache"
+    assert client.get("/assets/index-abc123.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
 def test_d1_no_frontend_when_disabled(test_settings):
     assert TestClient(create_app(test_settings)).get("/").status_code == 404
 

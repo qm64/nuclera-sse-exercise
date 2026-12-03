@@ -92,7 +92,7 @@ Each module has one job. Only `api.py` knows HTTP.
 | `repository.py` | `ExperimentRepository` interface and `InMemoryExperimentRepository` (D2). Assigns IDs and creation times. Enforces unique names and the count limit. This is the cloud boundary: a database version replaces one class. |
 | `api.py` | Routes, request and response models, and the conversion of errors to the error shape (section 7.3). |
 | `body_limit.py` | Middleware that rejects a request body over the limit with 413 (D7). It counts the bytes as they arrive, so a chunked body without a `Content-Length` is also stopped. |
-| `main.py` | Build the app: body-size middleware (D7), routes, an error handler for request-shape errors, and frontend file serving when `SERVE_FRONTEND` is on (D1). |
+| `main.py` | Build the app: body-size middleware (D7), routes, an error handler for request-shape errors, and frontend file serving when `SERVE_FRONTEND` is on (D1). `index.html` is sent with `Cache-Control: no-cache`, so that the browser gets a new release; the files in `assets/` have a content hash in their names and are sent as `immutable`. |
 
 The server runs as 1 Uvicorn worker on port 8000 (D2).
 
