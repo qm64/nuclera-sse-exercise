@@ -34,7 +34,7 @@ body {
 }
 
 .sequences-input,
-.line-gutter {
+.line-gutter pre {
   line-height: 1.4;
 }
 
@@ -46,17 +46,25 @@ body {
 }
 
 .line-gutter {
-  margin: 0;
-  font-size: inherit;
-  /* The extra bottom padding lets the gutter scroll as far as the text box, which also has a horizontal scroll bar. */
-  padding: 0.4rem 0.5rem 2rem;
-  min-width: 2ch;
-  text-align: right;
-  color: #555;
+  /* The numbers are positioned out of the flow, so the text box alone sets the height. */
+  position: relative;
+  flex: none;
+  width: calc(4ch + 1rem);
   background: #f3f4f6;
   border-right: 1px solid #ddd;
-  overflow: hidden;
   user-select: none;
+}
+
+.line-gutter pre {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  font: inherit;
+  /* The extra bottom padding lets the gutter scroll as far as the text box, which also has a horizontal scroll bar. */
+  padding: 0.4rem 0.5rem 2rem;
+  text-align: right;
+  color: #555;
+  overflow: hidden;
 }
 
 .sequences-input,

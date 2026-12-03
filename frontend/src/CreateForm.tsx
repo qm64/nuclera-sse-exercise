@@ -109,7 +109,9 @@ export function CreateForm({ onCreated, onDuplicate }: CreateFormProps) {
       <label htmlFor="experiment-sequences">Sequences (one per line)</label>
       <div className="sequences-box">
         {/* Errors name text-box lines ("Line 6: ..."), so the user must see the line numbers. */}
-        <pre ref={gutter} className="line-gutter" aria-hidden="true">{gutterNumbers}</pre>
+        <div className="line-gutter" aria-hidden="true">
+          <pre ref={gutter}>{gutterNumbers}</pre>
+        </div>
         <textarea
           id="experiment-sequences"
           className="sequences-input"
