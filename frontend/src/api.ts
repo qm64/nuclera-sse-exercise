@@ -67,10 +67,10 @@ export function createExperiment(name: string, sequences: string[]): Promise<Api
   return postJson<ExperimentDetail>('/api/experiments', { name, sequences })
 }
 
-export function listExperiments(): Promise<ApiResult<ExperimentSummary[]>> {
-  return request<ExperimentSummary[]>('/api/experiments')
+export function listExperiments(signal?: AbortSignal): Promise<ApiResult<ExperimentSummary[]>> {
+  return request<ExperimentSummary[]>('/api/experiments', { signal })
 }
 
-export function getExperiment(id: string): Promise<ApiResult<ExperimentDetail>> {
-  return request<ExperimentDetail>(`/api/experiments/${encodeURIComponent(id)}`)
+export function getExperiment(id: string, signal?: AbortSignal): Promise<ApiResult<ExperimentDetail>> {
+  return request<ExperimentDetail>(`/api/experiments/${encodeURIComponent(id)}`, { signal })
 }
