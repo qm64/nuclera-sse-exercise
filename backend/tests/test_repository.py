@@ -1,4 +1,5 @@
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
@@ -20,6 +21,16 @@ def make_repo(max_experiments=1000):
     return InMemoryExperimentRepository(
         max_experiments=max_experiments, clock=lambda: FIXED_TIME
     )
+
+
+def make_slow_repo():
+    # The clock runs inside the lock, between the check and the insert. The
+    # sleep gives other threads time to enter there if the lock is missing.
+    def slow_clock():
+        time.sleep(0.001)
+        return FIXED_TIME
+
+    return InMemoryExperimentRepository(clock=slow_clock)
 
 
 def add(repo, name):
@@ -79,7 +90,7 @@ def test_d6_get_ignores_id_case_and_returns_none_when_missing():
 
 
 def test_d2_simultaneous_creates_with_one_name_give_one_experiment():
-    repo = make_repo()
+    repo = make_slow_repo()
     barrier = threading.Barrier(32)
 
     def create():
@@ -95,7 +106,14 @@ def test_d2_simultaneous_creates_with_one_name_give_one_experiment():
 
 
 def test_d2_simultaneous_creates_give_unique_ids():
-    repo = make_repo()
+    repo = make_slow_repo()
+    barrier = threading.Barrier(32)
+
+    def create(i):
+        if i < 32:
+            barrier.wait()
+        return add(repo, f"Name {i}").id
+
     with ThreadPoolExecutor(max_workers=32) as pool:
-        ids = list(pool.map(lambda i: add(repo, f"Name {i}").id, range(200)))
+        ids = list(pool.map(create, range(200)))
     assert len(set(ids)) == 200
