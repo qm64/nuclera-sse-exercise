@@ -5,8 +5,6 @@ from pathlib import Path
 KNOWN_KINDS = frozenset({"standard", "non_standard", "ambiguity"})
 EXPECTED_COLUMNS = ["code", "three_letter", "name", "kind"]
 CODE_PATTERN = re.compile(r"[A-Z]")
-# Row 1 of the file is the header, so data starts at row 2.
-FIRST_DATA_ROW = 2
 
 
 class AlphabetError(Exception):
@@ -26,7 +24,7 @@ def _check_allowed_kinds(allowed_kinds: frozenset[str]) -> None:
         )
 
 
-def _read_rows(csv_path: Path) -> list[dict[str, str]]:
+def _read_rows(csv_path: Path) -> list[tuple[int, dict[str, str]]]:
     try:
         with csv_path.open(newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
@@ -34,7 +32,9 @@ def _read_rows(csv_path: Path) -> list[dict[str, str]]:
                 raise AlphabetError(
                     f"{csv_path}: columns must be exactly {','.join(EXPECTED_COLUMNS)}"
                 )
-            rows = list(reader)
+            # line_num is the real file line; it differs from a record count
+            # when the file has blank lines or multi-line fields.
+            rows = [(reader.line_num, row) for row in reader]
     except FileNotFoundError:
         raise AlphabetError(f"{csv_path}: file not found") from None
     if not rows:
@@ -51,7 +51,7 @@ def load_alphabet(
 
     codes: set[str] = set()
     seen: set[str] = set()
-    for row_number, row in enumerate(_read_rows(csv_path), start=FIRST_DATA_ROW):
+    for row_number, row in _read_rows(csv_path):
         # A short row gives None, not a string.
         code = row["code"] or ""
         if not CODE_PATTERN.fullmatch(code):

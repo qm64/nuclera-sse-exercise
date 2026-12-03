@@ -66,3 +66,9 @@ def test_d3_allowed_kinds_that_match_no_row_stop_loading(tmp_path):
     path = write_csv(tmp_path, "A,Ala,Alanine,standard\n")
     with pytest.raises(AlphabetError, match="no codes"):
         load_alphabet(path, frozenset({"ambiguity"}))
+
+
+def test_d3_error_row_is_file_line_after_blank_line(tmp_path):
+    path = write_csv(tmp_path, "\n,,,\n")
+    with pytest.raises(AlphabetError, match=r"codes\.csv, row 3:"):
+        load_alphabet(path)
