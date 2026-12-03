@@ -91,7 +91,7 @@ Set up:
    python3 -c "import sys; sys.path.insert(0, 'backend'); from tests.sequence_sets import ACCEPT_SET; print('\n'.join(ACCEPT_SET))"
    ```
 3. "Reset the sequences" in a check means:
-   1. Run the command in step 2 again and copy its output.
+   1. Copy the 20 sequences again from the output of step 2 in your terminal. The command always gives the same output; run it again only if that output is no longer in the terminal.
    2. Click in the "Sequences" box. Press Cmd+A, then Cmd+V (on Windows and Linux: Ctrl+A, then Ctrl+V). This replaces all text in the box, including your changes, with the 20 valid sequences.
 
 Checks:
