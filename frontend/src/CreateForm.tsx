@@ -5,7 +5,7 @@ import { PREVIEW_DEBOUNCE_MS, REQUIRED_SEQUENCE_COUNT } from './constants'
 import { formatViolations } from './errorDisplay'
 import { createLatestOnly } from './latestOnly'
 import type { InputLine } from './parseInput'
-import { parseSequenceInput } from './parseInput'
+import { countTextLines, parseSequenceInput } from './parseInput'
 import { SequencePreview } from './SequencePreview'
 
 interface CreateFormProps {
@@ -28,6 +28,11 @@ export function CreateForm({ onCreated, onDuplicate }: CreateFormProps) {
   const [latestOnly] = useState(createLatestOnly)
 
   const lines = useMemo(() => parseSequenceInput(sequencesText), [sequencesText])
+  const gutterNumbers = useMemo(
+    () => Array.from({ length: countTextLines(sequencesText) }, (_, index) => index + 1).join('\n'),
+    [sequencesText],
+  )
+  const gutter = useRef<HTMLPreElement>(null)
 
   useEffect(() => {
     // With no lines there is nothing to check. handleSequencesChange clears the old preview.
@@ -102,15 +107,24 @@ export function CreateForm({ onCreated, onDuplicate }: CreateFormProps) {
         onChange={event => setName(event.target.value)}
       />
       <label htmlFor="experiment-sequences">Sequences (one per line)</label>
-      <textarea
-        id="experiment-sequences"
-        className="sequences-input"
-        rows={10}
-        spellCheck={false}
-        value={sequencesText}
-        readOnly={isCreating}
-        onChange={event => handleSequencesChange(event.target.value)}
-      />
+      <div className="sequences-box">
+        {/* Errors name text-box lines ("Line 6: ..."), so the user must see the line numbers. */}
+        <pre ref={gutter} className="line-gutter" aria-hidden="true">{gutterNumbers}</pre>
+        <textarea
+          id="experiment-sequences"
+          className="sequences-input"
+          rows={10}
+          // A wrapped line would move the numbers out of line with the text.
+          wrap="off"
+          spellCheck={false}
+          value={sequencesText}
+          readOnly={isCreating}
+          onChange={event => handleSequencesChange(event.target.value)}
+          onScroll={event => {
+            if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop
+          }}
+        />
+      </div>
       <p className="sequence-count">{lines.length} of {REQUIRED_SEQUENCE_COUNT} sequences</p>
       {preview && (
         <SequencePreview analysis={preview.analysis} lineNumbers={preview.lines.map(line => line.lineNumber)} />

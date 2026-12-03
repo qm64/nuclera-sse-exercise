@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { parseSequenceInput } from './parseInput'
+import { countTextLines, parseSequenceInput } from './parseInput'
 
 it('D5 splits on LF, CRLF and CR', () => {
   expect(parseSequenceInput('AAA\nBBB\r\nCCC\rDDD').map(l => l.text)).toEqual(['AAA', 'BBB', 'CCC', 'DDD'])
@@ -20,4 +20,9 @@ it('D5 treats as blank exactly the characters of Python str.isspace()', () => {
 })
 it('D5 keeps a line with only a byte order mark, so that the backend rejects it', () => {
   expect(parseSequenceInput('﻿')).toEqual([{ text: '﻿', lineNumber: 1 }])
+})
+it('D4 counts every text-box line for the line-number gutter, blank lines too', () => {
+  expect(countTextLines('')).toBe(1)
+  expect(countTextLines('AAA\n\nBBB')).toBe(3)
+  expect(countTextLines('AAA\r\nBBB\rCCC\n')).toBe(4)
 })

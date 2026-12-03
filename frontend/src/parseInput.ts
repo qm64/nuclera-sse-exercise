@@ -15,3 +15,8 @@ export function parseSequenceInput(text: string): InputLine[] {
     .map((line, index) => ({ text: line, lineNumber: index + 1 }))
     .filter(line => !BLANK_LINE.test(line.text))
 }
+
+// The gutter numbers every line, blank lines too, so its numbers match the error messages.
+export function countTextLines(text: string): number {
+  return text.split(LINE_BREAK).length
+}

@@ -239,7 +239,7 @@ One page. No router, no state library, no CSS framework.
 | `segments.ts` | Split one analysed sequence into prefix, middle, and postfix for `SequencePreview`. |
 | `latestOnly.ts` | Keep only the newest preview response, so that a slow, older response cannot replace a newer one. |
 | `parseInput.ts` | Split the text box into lines and drop blank lines, with the Python `str.isspace()` whitespace set (D5). Keep the text-box line number of each sequence, so that errors say "line 5", which is what the user sees, even when blank lines were dropped. |
-| `CreateForm.tsx` | Name and sequences input, count ("18 of 20"), live preview, errors, Create button. Calls `/api/validate` 300 ms after typing stops. |
+| `CreateForm.tsx` | Name and sequences input, with a line-number gutter beside the sequences box that numbers every line, blank lines too, so that the user can find the line an error names. Count ("18 of 20"), live preview, errors, Create button. Calls `/api/validate` 300 ms after typing stops. |
 | `SequencePreview.tsx` | Show sequences with prefix, middle, and postfix marked. Used by the form and by the detail view. |
 | `ExperimentList.tsx` | Summaries, Refresh button, empty-list message (D9). Refresh on load, after create, on window focus, and every 5 seconds while the tab is visible (D8). |
 | `ExperimentDetail.tsx` | One experiment's sequences, with `SequencePreview`. Loads again on each select, so a click retries a failed load. |

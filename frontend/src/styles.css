@@ -23,7 +23,44 @@ body {
   padding: 0.4rem;
 }
 
+/* The gutter and the text box share one border, font, line height and top padding, so the numbers stay in line with the text. */
+.sequences-box {
+  display: flex;
+  border: 1px solid #767676;
+}
+
+.sequences-box:focus-within {
+  outline: 2px solid #1d4ed8;
+}
+
 .sequences-input,
+.line-gutter {
+  line-height: 1.4;
+}
+
+.sequences-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: vertical;
+}
+
+.line-gutter {
+  margin: 0;
+  font-size: inherit;
+  /* The extra bottom padding lets the gutter scroll as far as the text box, which also has a horizontal scroll bar. */
+  padding: 0.4rem 0.5rem 2rem;
+  min-width: 2ch;
+  text-align: right;
+  color: #555;
+  background: #f3f4f6;
+  border-right: 1px solid #ddd;
+  overflow: hidden;
+  user-select: none;
+}
+
+.sequences-input,
+.line-gutter,
 .sequence-text {
   font-family: ui-monospace, Menlo, Consolas, monospace;
 }
@@ -90,11 +127,11 @@ body {
 .messages {
   color: #9b1c1c;
   margin: 0;
-  padding-left: 1.25rem;
 }
 
-.submit-errors {
-  padding-left: 0;
+/* Only a list needs space for its bullets. */
+ul.messages {
+  padding-left: 1.25rem;
 }
 
 .submit-errors p {
