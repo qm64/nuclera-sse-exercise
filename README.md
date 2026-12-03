@@ -93,6 +93,6 @@ Checks:
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Enter the name from the previous step, in lowercase, and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
 - [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
-- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. In the "Name" box, enter a new name. Click "Create" in window 1. Window 2 shows it within 5 seconds.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter a new name. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
 - [ ] Click a row in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
-- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. In the "Name" box, enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
