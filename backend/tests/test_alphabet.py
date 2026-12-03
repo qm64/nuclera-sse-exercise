@@ -79,3 +79,26 @@ def test_d3_file_with_byte_order_mark_loads(tmp_path):
     path = tmp_path / "codes.csv"
     path.write_bytes(b"\xef\xbb\xbf" + (HEADER + "A,Ala,Alanine,standard\n").encode())
     assert load_alphabet(path) == frozenset("A")
+
+
+def _directory(tmp_path):
+    return tmp_path
+
+
+def _latin_1_file(tmp_path):
+    path = tmp_path / "codes.csv"
+    path.write_bytes((HEADER + "A,Ala,Alanin\xe9,standard\n").encode("latin-1"))
+    return path
+
+
+def _field_over_csv_limit(tmp_path):
+    # An unclosed quote reads the rest of the file as one field, over the csv module's limit.
+    return write_csv(tmp_path, 'A,Ala,"' + "x" * 200_000 + "\n")
+
+
+@pytest.mark.parametrize("make_path", [_directory, _latin_1_file, _field_over_csv_limit],
+                         ids=["directory", "not_utf_8", "csv_error"])
+def test_d3_unreadable_file_gives_alphabet_error_with_path(tmp_path, make_path):
+    path = make_path(tmp_path)
+    with pytest.raises(AlphabetError, match=str(path)):
+        load_alphabet(path)

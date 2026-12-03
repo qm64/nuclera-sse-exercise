@@ -37,6 +37,9 @@ def _read_rows(csv_path: Path) -> list[tuple[int, dict[str, str]]]:
             rows = [(reader.line_num, row) for row in reader]
     except FileNotFoundError:
         raise AlphabetError(f"{csv_path}: file not found") from None
+    # The operator needs the path; the bare exception does not always give it.
+    except (OSError, UnicodeDecodeError, csv.Error) as error:
+        raise AlphabetError(f"{csv_path}: cannot read the file: {error}") from error
     if not rows:
         raise AlphabetError(f"{csv_path}: no rows")
     return rows
