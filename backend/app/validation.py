@@ -38,6 +38,7 @@ class Rule(StrEnum):
     BODY_TOO_LARGE = auto()
     REQUEST_SHAPE = auto()
     NOT_FOUND = auto()
+    METHOD_NOT_ALLOWED = auto()
 
 
 @dataclass(frozen=True)

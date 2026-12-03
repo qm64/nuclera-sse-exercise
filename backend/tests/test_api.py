@@ -163,3 +163,14 @@ def test_openapi_documents_error_bodies(client):
     ):
         for code in codes:
             assert schema_ref(path, method, code) == error_ref
+
+
+@pytest.mark.parametrize("method, path, status, rule", [
+    ("get", "/api/no-such-route", 404, "not_found"),
+    ("post", "/api/health", 405, "method_not_allowed"),
+    ("delete", "/api/experiments", 405, "method_not_allowed"),
+])
+def test_d4_framework_errors_under_api_use_error_shape(client, method, path, status, rule):
+    response = client.request(method, path)
+    assert response.status_code == status
+    assert [e["rule"] for e in response.json()["errors"]] == [rule]

@@ -1,16 +1,23 @@
 from pathlib import Path
 
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.alphabet import load_alphabet
 from app.api import create_api_router, error_response
 from app.body_limit import BodySizeLimitMiddleware
-from app.config import API_DOCS_URL, API_OPENAPI_URL, MAX_REQUEST_BODY_BYTES, Settings
+from app.config import API_DOCS_URL, API_OPENAPI_URL, API_PREFIX, MAX_REQUEST_BODY_BYTES, Settings
 from app.repository import InMemoryExperimentRepository
 from app.validation import Rule, RuleViolation
+
+_HTTP_ERROR_RULES = {
+    status.HTTP_404_NOT_FOUND: Rule.NOT_FOUND,
+    status.HTTP_405_METHOD_NOT_ALLOWED: Rule.METHOD_NOT_ALLOWED,
+}
 
 
 async def handle_request_shape_error(_request: Request, error: Exception) -> JSONResponse:
@@ -23,6 +30,18 @@ async def handle_request_shape_error(_request: Request, error: Exception) -> JSO
     return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, violations)
 
 
+async def handle_http_error(request: Request, error: Exception) -> Response:
+    # API clients read one error shape (design 7.3). Frontend files keep the default response.
+    assert isinstance(error, StarletteHTTPException)
+    rule = _HTTP_ERROR_RULES.get(error.status_code)
+    if rule is None or not request.url.path.startswith(f"{API_PREFIX}/"):
+        return await http_exception_handler(request, error)
+    response = error_response(error.status_code, [RuleViolation(rule, str(error.detail))])
+    # A 405 must keep its Allow header.
+    response.headers.update(error.headers or {})
+    return response
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     app = FastAPI(docs_url=API_DOCS_URL, openapi_url=API_OPENAPI_URL, redoc_url=None)
@@ -30,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.alphabet = load_alphabet(settings.alphabet_csv, settings.allowed_kinds)
     app.state.repository = InMemoryExperimentRepository(settings.max_experiments)
     app.add_exception_handler(RequestValidationError, handle_request_shape_error)
+    app.add_exception_handler(StarletteHTTPException, handle_http_error)
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_REQUEST_BODY_BYTES)
     app.include_router(create_api_router())
     if settings.serve_frontend:
