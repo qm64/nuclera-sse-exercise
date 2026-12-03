@@ -1,0 +1,9 @@
+.git
+*.pdf
+.superpowers
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+docs
