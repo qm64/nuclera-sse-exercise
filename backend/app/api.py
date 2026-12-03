@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from app.config import API_PREFIX
 from app.repository import DuplicateNameError, Experiment, StoreFullError
@@ -19,13 +19,34 @@ from app.validation import (
 # --- Request models ---------------------------------------------------------
 
 
+def _reject_unencodable(value: str) -> str:
+    # A lone surrogate (JSON "\ud800") cannot become UTF-8. Stored or echoed, it
+    # would make a later response fail with a 500.
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("text must be valid Unicode (no unpaired surrogate)") from None
+    return value
+
+
 class ValidateRequest(BaseModel):
     sequences: list[str]
 
+    @field_validator("sequences")
+    @classmethod
+    def _sequences_encodable(cls, values: list[str]) -> list[str]:
+        for value in values:
+            _reject_unencodable(value)
+        return values
 
-class CreateExperimentRequest(BaseModel):
+
+class CreateExperimentRequest(ValidateRequest):
     name: str
-    sequences: list[str]
+
+    @field_validator("name")
+    @classmethod
+    def _name_encodable(cls, value: str) -> str:
+        return _reject_unencodable(value)
 
 
 # --- Response models: they make the OpenAPI page show the JSON shapes -------
@@ -67,6 +88,11 @@ class ExperimentDetailModel(ExperimentSummaryModel):
 
 class ErrorBodyModel(BaseModel):
     errors: list[RuleViolationModel]
+
+
+def _error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
+    # Without this, the docs page shows FastAPI's default 422 body, not ours.
+    return {code: {"model": ErrorBodyModel} for code in status_codes}
 
 
 # --- Error bodies: error_response is the one place that builds them ---------
@@ -163,7 +189,12 @@ def create_api_router() -> APIRouter:
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @router.post("/validate", response_model=AnalysisModel, response_model_exclude_none=True)
+    @router.post(
+        "/validate",
+        response_model=AnalysisModel,
+        response_model_exclude_none=True,
+        responses=_error_responses(413, 422),
+    )
     async def validate(body: ValidateRequest, request: Request):
         # Nothing is stored: the live preview calls this on every pause in typing.
         analysis = analyse_sequences(body.sequences, request.app.state.alphabet)
@@ -174,7 +205,7 @@ def create_api_router() -> APIRouter:
         status_code=status.HTTP_201_CREATED,
         response_model=ExperimentDetailModel,
         response_model_exclude_none=True,
-        responses={409: {"model": ErrorBodyModel}, 422: {"model": ErrorBodyModel}},
+        responses=_error_responses(409, 413, 422),
     )
     async def create_experiment(body: CreateExperimentRequest, request: Request):
         name, name_violations = validate_name(body.name)
@@ -208,7 +239,7 @@ def create_api_router() -> APIRouter:
         "/experiments/{experiment_id}",
         response_model=ExperimentDetailModel,
         response_model_exclude_none=True,
-        responses={404: {"model": ErrorBodyModel}},
+        responses=_error_responses(404, 422),
     )
     async def get_experiment(experiment_id: str, request: Request):
         experiment = request.app.state.repository.get(experiment_id)

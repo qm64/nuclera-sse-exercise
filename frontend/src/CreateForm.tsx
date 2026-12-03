@@ -32,7 +32,7 @@ export function CreateForm({ onCreated, onDuplicate }: CreateFormProps) {
   useEffect(() => {
     // With no lines there is nothing to check. handleSequencesChange clears the old preview.
     if (lines.length === 0) return
-    // The cleanup also cancels a request that is already in flight when the user types on or the form clears.
+    // The cleanup does not cancel a request that is in flight. It makes the code ignore that result when the user types on or the form clears.
     let cancelled = false
     const timer = setTimeout(async () => {
       const result = await latestOnly.run(signal => validateSequences(lines.map(line => line.text), signal))

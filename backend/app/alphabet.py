@@ -26,7 +26,7 @@ def _check_allowed_kinds(allowed_kinds: frozenset[str]) -> None:
 
 def _read_rows(csv_path: Path) -> list[tuple[int, dict[str, str]]]:
     try:
-        with csv_path.open(newline="", encoding="utf-8") as file:
+        with csv_path.open(newline="", encoding="utf-8-sig") as file:
             reader = csv.DictReader(file)
             if reader.fieldnames != EXPECTED_COLUMNS:
                 raise AlphabetError(

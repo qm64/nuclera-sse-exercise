@@ -1,5 +1,6 @@
 import pytest
 
+from app.config import MAX_REPORTED_INVALID_CHARACTERS
 from app.validation import Rule, analyse_sequences, validate_name
 from tests.sequence_sets import ACCEPT_SET, ALL_CODES, REJECT_SET, build_set, make_middles
 
@@ -61,13 +62,19 @@ def test_d5_inner_whitespace_is_rejected():
     sequences[2] = sequences[2][:7] + " " + sequences[2][7:]
     [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INNER_WHITESPACE)
     assert error.sequence_numbers == (3,) and error.details == {"positions": [8]}
+    assert error.message == (
+        "Whitespace at position 8; sequences must not contain whitespace"
+    )
 
 def test_d3_invalid_character_reports_code_point_and_position():
     sequences = list(ACCEPT_SET)
     sequences[2] = sequences[2][:7] + "\u200b" + sequences[2][7:]
     [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INVALID_CHARACTER)
     assert error.sequence_numbers == (3,)
-    assert error.details == {"invalid": [{"character": "\u200b", "code_point": "U+200B", "position": 8}]}
+    assert error.details == {
+        "invalid": [{"character": "\u200b", "code_point": "U+200B", "position": 8}],
+        "count": 1,
+    }
     assert "U+200B at position 8" in error.message
 
 def test_d3_restricted_alphabet_rejects_other_codes():
@@ -128,3 +135,28 @@ def test_d6_name_rules(raw, name, rule):
     normalised, errors = validate_name(raw)
     assert normalised == name
     assert [e.rule for e in errors] == ([rule] if rule else [])
+
+
+def test_c3_overlap_message_names_the_overlap():
+    analysis = analyse_sequences(["ACDEFGHIKL"] * 20, ALL_CODES)
+    [error] = errors_for(analysis, Rule.MIDDLE_LENGTH)[:1]
+    assert error.message == (
+        "Common prefix and postfix overlap, so there is no middle section; "
+        "it must be 2-9 amino acids"
+    )
+    assert error.details == {"min": 2, "max": 9, "actual": -10}
+
+
+def test_c3_long_middle_message_gives_the_length():
+    analysis = analyse_sequences(build_set("ACDEF", make_middles(20, [10]), "KLMNP"), ALL_CODES)
+    [error] = errors_for(analysis, Rule.MIDDLE_LENGTH)[:1]
+    assert error.message == "Middle section is 10 amino acids; must be 2-9"
+
+
+def test_d3_invalid_list_is_capped_and_count_is_total():
+    sequences = list(ACCEPT_SET)
+    sequences[0] = "1" * 50
+    [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INVALID_CHARACTER)
+    assert len(error.details["invalid"]) == MAX_REPORTED_INVALID_CHARACTERS
+    assert error.details["count"] == 50
+    assert error.message.endswith("(49 more)")

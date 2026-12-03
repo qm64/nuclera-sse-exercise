@@ -63,7 +63,8 @@ class InMemoryExperimentRepository:
     ) -> Experiment:
         # One lock holds the name check, the ID, and the insert together, so
         # two simultaneous requests cannot make a duplicate name or ID. The
-        # rule then holds even if routes later use threads or an await.
+        # lock protects against threads (a thread-pool route, or more threads
+        # in one worker). An async version needs asyncio.Lock.
         with self._lock:
             existing = self._by_folded_name.get(name.casefold())
             if existing is not None:

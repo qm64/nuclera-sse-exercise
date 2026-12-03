@@ -72,3 +72,10 @@ def test_d3_error_row_is_file_line_after_blank_line(tmp_path):
     path = write_csv(tmp_path, "\n,,,\n")
     with pytest.raises(AlphabetError, match=r"codes\.csv, row 3:"):
         load_alphabet(path)
+
+
+def test_d3_file_with_byte_order_mark_loads(tmp_path):
+    # Excel "CSV UTF-8" writes a BOM before the header.
+    path = tmp_path / "codes.csv"
+    path.write_bytes(b"\xef\xbb\xbf" + (HEADER + "A,Ala,Alanine,standard\n").encode())
+    assert load_alphabet(path) == frozenset("A")

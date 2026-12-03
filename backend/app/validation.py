@@ -7,6 +7,7 @@ from enum import StrEnum, auto
 from app.config import (
     MAX_MIDDLE_LENGTH,
     MAX_NAME_LENGTH,
+    MAX_REPORTED_INVALID_CHARACTERS,
     MAX_SEQUENCE_LENGTH,
     MIN_MIDDLE_LENGTH,
     MIN_POSTFIX_LENGTH,
@@ -134,7 +135,7 @@ def _check_sequence(number: int, sequence: str, alphabet: frozenset[str]) -> lis
             _sequence_violation(
                 Rule.INNER_WHITESPACE,
                 number,
-                f"Whitespace at position {whitespace_positions[0]}; sequences must not contain spaces",
+                f"Whitespace at position {whitespace_positions[0]}; sequences must not contain whitespace",
                 {"positions": whitespace_positions},
             )
         )
@@ -159,8 +160,9 @@ def _check_sequence(number: int, sequence: str, alphabet: frozenset[str]) -> lis
                 {
                     "invalid": [
                         {"character": c, "code_point": f"U+{ord(c):04X}", "position": p}
-                        for p, c in invalid
-                    ]
+                        for p, c in invalid[:MAX_REPORTED_INVALID_CHARACTERS]
+                    ],
+                    "count": len(invalid),
                 },
             )
         )
@@ -199,13 +201,20 @@ def _check_middles(analyses: Sequence[SequenceAnalysis]) -> list[RuleViolation]:
         _sequence_violation(
             Rule.MIDDLE_LENGTH,
             item.number,
-            f"Middle section is {item.middle_length} amino acids; "
-            f"must be {MIN_MIDDLE_LENGTH}-{MAX_MIDDLE_LENGTH}",
+            _middle_message(item.middle_length),
             {"min": MIN_MIDDLE_LENGTH, "max": MAX_MIDDLE_LENGTH, "actual": item.middle_length},
         )
         for item in analyses
         if not MIN_MIDDLE_LENGTH <= item.middle_length <= MAX_MIDDLE_LENGTH
     ]
+
+
+def _middle_message(middle_length: int) -> str:
+    allowed = f"{MIN_MIDDLE_LENGTH}-{MAX_MIDDLE_LENGTH} amino acids"
+    # A negative length would confuse the user; the real cause is the overlap.
+    if middle_length <= 0:
+        return f"Common prefix and postfix overlap, so there is no middle section; it must be {allowed}"
+    return f"Middle section is {middle_length} amino acids; must be {MIN_MIDDLE_LENGTH}-{MAX_MIDDLE_LENGTH}"
 
 
 def _sequence_violation(

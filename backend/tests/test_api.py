@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 
 import pytest
@@ -109,3 +110,47 @@ def test_d4_validate_leaves_out_absent_error_fields(client):
     prefix_error = next(e for e in errors if e["rule"] == "prefix_too_short")
     assert "sequence_numbers" not in prefix_error
     assert all(value is not None for e in errors for value in e.values())
+
+
+LONE_SURROGATE = "\ud800"
+
+
+def post_raw(client, path, payload):
+    # json.dumps escapes the surrogate as text; the test client cannot encode it itself.
+    return client.post(
+        path, content=json.dumps(payload), headers={"Content-Type": "application/json"}
+    )
+
+
+def test_lone_surrogate_in_name_is_422_and_list_still_works(client):
+    response = post_raw(
+        client, "/api/experiments", {"name": "x" + LONE_SURROGATE, "sequences": ACCEPT_SET}
+    )
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["rule"] == "request_shape"
+    assert client.get("/api/experiments").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/api/validate", "/api/experiments"])
+def test_lone_surrogate_in_sequence_is_422(client, path):
+    sequences = [LONE_SURROGATE + "AAAA", *ACCEPT_SET[1:]]
+    response = post_raw(client, path, {"name": "n", "sequences": sequences})
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["rule"] == "request_shape"
+    assert client.get("/api/experiments").status_code == 200
+
+
+def test_openapi_documents_error_bodies(client):
+    paths = client.get("/api/openapi.json").json()["paths"]
+    error_ref = "#/components/schemas/ErrorBodyModel"
+
+    def schema_ref(path, method, code):
+        return paths[path][method]["responses"][code]["content"]["application/json"]["schema"]["$ref"]
+
+    for path, method, codes in (
+        ("/api/validate", "post", ("413", "422")),
+        ("/api/experiments", "post", ("413", "422")),
+        ("/api/experiments/{experiment_id}", "get", ("422",)),
+    ):
+        for code in codes:
+            assert schema_ref(path, method, code) == error_ref

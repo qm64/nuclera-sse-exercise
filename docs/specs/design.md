@@ -101,8 +101,11 @@ duplicate name or a duplicate ID. The name
 check, the ID from the counter, and the insert are therefore one repository
 method, `add_if_name_unique`, and an explicit lock holds them together:
 
-- The lock makes the safety visible in the code (`with self._lock:`). It also
-  stays correct if a later change adds an `await` or moves routes to threads.
+- The lock makes the safety visible in the code (`with self._lock:`). It
+  protects against threads, for example a thread-pool route or more threads
+  in one worker. It does not protect an `await`: an async version needs
+  `asyncio.Lock`, because a `threading.Lock` held across an `await` blocks
+  the event loop.
 - All routes are `async def`, so all route code runs on one event loop.
 - A database version of the repository replaces the lock with a unique index
   on the name; the database then makes the guarantee.
@@ -201,7 +204,7 @@ one shape, so the frontend has one way to show errors:
   from 1. Absent for rules that apply to the whole set (C1, C2) or to the
   name. The frontend converts them to text-box line numbers (section 8).
 - `details`: rule-specific data. Examples: the character, its code point, and
-  its position (`invalid_character`); the existing experiment (`duplicate_name`,
+  its position (`invalid_character`: the first 20 only, with `count` for the total); the existing experiment (`duplicate_name`,
   D6); the common prefix (`prefix_too_short`).
 - One error for each failing sequence, so that `details` is correct for that
   sequence.

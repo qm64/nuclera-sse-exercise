@@ -12,7 +12,7 @@ You need Docker. Run each command in the repository root.
 | --- | --- | --- |
 | Build | `docker build -t nuclera-exercise .` | Builds the image. It runs no tests. |
 | Run | `docker run --rm -p 8000:8000 nuclera-exercise` | Starts the application. Stop it with Ctrl+C. |
-| Test | `docker build --target test .` | Runs all tests: 15 frontend tests and 105 backend tests. The build fails if one test fails. |
+| Test | `docker build --target test .` | Runs all frontend and backend tests. The build fails if one test fails. |
 
 After "Run", open <http://localhost:8000>.
 
@@ -21,6 +21,9 @@ After "Run", open <http://localhost:8000>.
 | Setting | Meaning | Default |
 | --- | --- | --- |
 | `ALLOWED_KINDS` | Kinds of amino acid code to accept, separated by commas. Values: `standard`, `non_standard`, `ambiguity`. | Not set: all 26 codes |
+| `SERVE_FRONTEND` | `true`: the backend serves the frontend files at `/`. `false`: it serves the API only. | `false`. The Docker image sets `true`. |
+| `AMINO_ACIDS_CSV` | Path of the amino acid code file. | `data/amino-acids.csv` in the repository. In the image: `/app/data/amino-acids.csv`. |
+| `FRONTEND_DIST` | Directory of the built frontend files. The backend uses it only when `SERVE_FRONTEND=true`. | `frontend/dist` in the repository. In the image: `/app/frontend/dist`. |
 
 Example: accept only the 20 standard amino acids.
 
@@ -34,7 +37,7 @@ docker run --rm -p 8000:8000 -e ALLOWED_KINDS=standard nuclera-exercise
 2. Paste 20 sequences into the "Sequences" box, one per line.
 3. Read the preview. It marks the prefix, the middle, and the postfix of each sequence. It shows each error next to the input.
 4. Click "Create". The experiment appears in the "Experiments" list. The newest experiment is first.
-5. Click an experiment in the list to see its 20 sequences.
+5. Click an experiment ID in the list to see its 20 sequences.
 
 The API documentation is at <http://localhost:8000/api/docs>.
 
@@ -59,7 +62,7 @@ The brief does not settle some points. [docs/specs/requirements.md](docs/specs/r
 
 ## Moving to the cloud
 
-- **Split (D1).** Put the frontend bundle on a CDN. Run the backend as a separate container service. The frontend already calls `/api` on a relative path, so this needs no code change. This project uses one image because the brief asks for "a Dockerfile".
+- **Split (D1).** Put the frontend bundle on a CDN. Run the backend as a separate container service. The frontend already calls `/api` on a relative path, so this needs no code change. For the backend service, set `SERVE_FRONTEND=false`: the CDN then serves the frontend. This project uses one image because the brief asks for "a Dockerfile".
 - **Database (D2).** Replace the in-memory store with a shared database. A unique index on the lowercase name replaces the lock in the store.
 - **Push (D8).** At this time, the frontend polls the list every 5 seconds while the browser tab is visible. Server-Sent Events can replace this. With several backend instances, they need a shared message channel.
 
@@ -94,5 +97,5 @@ Checks:
 - [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter a new name. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
-- [ ] Click a row in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
+- [ ] Click an experiment ID in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
 - [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
