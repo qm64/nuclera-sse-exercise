@@ -1,0 +1,102 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+}
+
+/* Two columns: the form on the left, the experiment screens on the right. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem;
+  padding: 1rem 2rem;
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.create-form input,
+.sequences-input {
+  font: inherit;
+  padding: 0.4rem;
+}
+
+.sequences-input,
+.sequence-text {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.sequence-count {
+  margin: 0;
+}
+
+.sequence-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sequence-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin: 0.2rem 0;
+}
+
+.row-label {
+  min-width: 2rem;
+  text-align: right;
+  color: #555;
+}
+
+.sequence-text {
+  overflow-wrap: anywhere;
+}
+
+/* Border and colour together: the parts stay readable without colour vision. */
+.part {
+  padding: 0 0.15rem;
+}
+
+.part-prefix,
+.part-postfix {
+  border: 2px solid currentColor;
+}
+
+.part-prefix {
+  background: #dbeafe;
+}
+
+.part-postfix {
+  background: #fde68a;
+}
+
+.part-middle {
+  background: #bbf7d0;
+}
+
+.legend {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+}
+
+.overlap-note {
+  font-style: italic;
+}
+
+.messages {
+  color: #9b1c1c;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.submit-errors {
+  padding-left: 0;
+}
+
+.submit-errors p {
+  margin: 0.2rem 0;
+}
