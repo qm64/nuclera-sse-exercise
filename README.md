@@ -90,9 +90,9 @@ Checks:
 - [ ] After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
 - [ ] Add a blank line before the fifth sequence, and add a `1` to the fifth sequence. A message starts with "Line 6:" (the line that the text box shows). It names the character `1` and its position. The count still shows "20 of 20 sequences".
 - [ ] Remove the blank line and the `1`. Enter a name and click "Create". The experiment is created and both inputs clear.
-- [ ] Paste the 20 sequences again. Enter the same name in lowercase and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Enter the name from the previous step, in lowercase, and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
 - [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
-- [ ] Paste the 20 sequences again. Paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
-- [ ] Paste the 20 sequences again. Create an experiment with a new name in window 1. Window 2 shows it within 5 seconds.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. Select all text in the "Name" box, then paste a name of 101 characters. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. In the "Name" box, enter a new name. Click "Create" in window 1. Window 2 shows it within 5 seconds.
 - [ ] Click a row in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
-- [ ] Paste the 20 sequences again. Create an experiment named `<b>x</b>`. The list shows those characters as text, not as bold text.
+- [ ] Select all text in the "Sequences" box, then paste the 20 sequences. In the "Name" box, enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
