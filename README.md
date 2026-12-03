@@ -78,11 +78,20 @@ Six questions can change a decision. See section 4 of [docs/specs/requirements.m
 
 Claude Code did the work, with the superpowers skills and the paad skills. The author chose each decision. Sub-agents wrote the code in 12 tasks. A second sub-agent reviewed each task. The full log is in [docs/process.md](docs/process.md).
 
-## Manual user-interface checklist
+## User-interface checks
 
-The tests do not use a browser. Check the interface by hand.
+The unit tests do not use a browser. The 16 checks below test the interface in a browser. There are two ways to run them:
 
-Set up:
+| Way | Command | Needs |
+| --- | --- | --- |
+| Script (headless Chrome) | `cd frontend && npm run ui-checks` | Docker, Python 3, Node 22.18 or later, Google Chrome, and `npm ci` in `frontend` |
+| By hand | Follow the steps below. | A browser |
+
+The script builds the image, starts a new container on a free port, runs the 16 checks in order, and stops the container. It stops at the first check that fails, because later checks use the experiments that earlier checks create. It saves screenshots of checks 3, 10, and 11 in `frontend/ui-checks/screenshots/`. Read the script to see how it does each step: [frontend/ui-checks/checks.ts](frontend/ui-checks/checks.ts).
+
+**Keep the two in step.** The list below is the specification. The script has one function for each check, with the same number and title. If you add, remove, or change a check, change it in both places. A unit test (`frontend/ui-checks/sync.test.ts`) fails if the numbers or titles differ. The test cannot compare the steps, so a reviewer must compare those.
+
+### Set up
 
 1. Start the application with the "Run" command above. Open <http://localhost:8000> in two browser windows.
 2. Make 20 valid sequences. Run this command in the repository root, then copy its output and paste it into the "Sequences" box:
@@ -101,25 +110,25 @@ Set up:
 
    The panel also shows requests that the application makes without a click: `POST /api/validate` (the preview, after each change to the sequences) and `GET /api/experiments` (the list, every 5 seconds).
 
-Checks:
+### Checks
 
-1. [ ] Before the first create, the list shows "No experiments yet".
-2. [ ] After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
-3. [ ] Add a blank line before the fifth sequence. In the fifth sequence, replace the 9th character (in the middle section) with `1`. The only message is "Line 6: '1' at position 9 is not an allowed amino acid code". "Line 6" is the line that the text box shows: the gutter at the left of the box numbers every line, and number 6 is next to the line with the `1`. The box stays 10 lines high and does not grow to fit all lines. Scroll to the end of the box: the gutter scrolls with it, and the last number is next to the last line. The count still shows "20 of 20 sequences", because blank lines are not sequences.
-4. [ ] Reset the sequences. This removes the blank line and the `1`. Enter the name `Run A` and click "Create". The experiment is created and both inputs clear.
-5. [ ] Reset the sequences. Enter the name `run a` (the name from check 4, in lowercase) and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
-6. [ ] A double-click sends one create request.
+1. [ ] **Empty list.** Before the first create, the list shows "No experiments yet".
+2. [ ] **Valid preview.** After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
+3. [ ] **Line numbers in errors.** Add a blank line before the fifth sequence. In the fifth sequence, replace the 9th character (in the middle section) with `1`. The only message is "Line 6: '1' at position 9 is not an allowed amino acid code". "Line 6" is the line that the text box shows: the gutter at the left of the box numbers every line, and number 6 is next to the line with the `1`. The box stays 10 lines high and does not grow to fit all lines. Scroll to the end of the box: the gutter scrolls with it, and the last number is next to the last line. The count still shows "20 of 20 sequences", because blank lines are not sequences.
+4. [ ] **Create.** Reset the sequences. This removes the blank line and the `1`. Enter the name `Run A` and click "Create". The experiment is created and both inputs clear.
+5. [ ] **Duplicate name, other case.** Reset the sequences. Enter the name `run a` (the name from check 4, in lowercase) and click "Create". The message says that the name matches `EXP-0001`, and the list selects that experiment.
+6. [ ] **One request for a double-click.**
    1. Open the Network panel and clear it. In the "Filter" box, enter `method:POST experiments`. This hides the preview and list requests.
    2. Reset the sequences. Select all text in the "Name" box, then enter `Run B`.
    3. Double-click "Create".
    4. The panel shows one row: `experiments`, method `POST`, status `201`. The list shows `Run B` one time.
    5. Delete the text in the "Filter" box.
-7. [ ] Reset the sequences. Run `python3 -c "print('A' * 101)"` and copy its output. Select all text in the "Name" box, then paste. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
-8. [ ] Reset the sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter `Run C`. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
-9. [ ] Click an experiment ID in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
-10. [ ] Reset the sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
-11. [ ] Reset the sequences. Replace the fifth line with `ACDEFGHKLMNPQ` (the prefix and the postfix, with no middle). In the preview, row 5 marks the prefix and the postfix and does not say "overlap". A message starts with "Line 5: There is no middle section".
-12. [ ] After a duplicate name, the list refreshes at once, not at the next 5-second poll.
+7. [ ] **Name too long.** Reset the sequences. Run `python3 -c "print('A' * 101)"` and copy its output. Select all text in the "Name" box, then paste. The field keeps all of it. Click "Create". The message says "Name is 101 characters; maximum is 100".
+8. [ ] **Other window updates.** Reset the sequences. Place the two windows side by side, so both stay visible. Select all text in the "Name" box, then enter `Run C`. Click "Create" in window 1. Window 2 shows the experiment within 5 seconds.
+9. [ ] **Detail view.** Click `EXP-0001` in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
+10. [ ] **Name shown as text.** Reset the sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
+11. [ ] **No middle section.** Reset the sequences. Replace the fifth line with `ACDEFGHKLMNPQ` (the prefix and the postfix, with no middle). In the preview, row 5 marks the prefix and the postfix and does not say "overlap". A message starts with "Line 5: There is no middle section".
+12. [ ] **List refresh after a duplicate name.** The list refreshes at once, not at the next 5-second poll.
     1. Open the Network panel and clear it. In the "Filter" box, enter `experiments`.
     2. Reset the sequences. Select all text in the "Name" box, then enter `RUN A` (the name from check 4, in uppercase). Click "Create".
     3. Click the "Stop recording network log" button (the red circle at the left of the toolbar), so that the polls add no more rows.
@@ -128,7 +137,7 @@ Checks:
 
 The next checks need a slow or offline network. In the Network panel, use the throttling menu (it shows "No throttling" at first). In Chrome, "Add custom profile" makes a profile with a fixed latency. Set the throttling back to "No throttling" after each check.
 
-13. [ ] Click an experiment ID. Set throttling to "Offline". Click a different experiment ID: the detail view shows "Cannot reach the server". Set throttling to "No throttling". Click the same ID again: the detail view shows the experiment. While the network is offline, the list can also show "Could not refresh the list. Cannot reach the server" after a 5-second poll; this message clears at the next poll after you set "No throttling".
-14. [ ] Reset the sequences. Select all text in the "Name" box, then enter `Run D`. Set a custom profile with a latency of 3,000 ms. Click "Create", then try to type in the "Name" box before the answer comes: the text does not change. When the experiment is created, both inputs clear.
-15. [ ] Set a custom profile with a latency of 7,000 ms. Wait 20 seconds. The Network panel shows `GET /api/experiments` requests that finish with status 200, not a row of cancelled requests. Create an experiment in the other window (not throttled): this window shows it within 20 seconds.
-16. [ ] Set a custom profile with a latency of 11,000 ms. Click "Refresh". After 10 seconds, the list shows "Could not refresh the list. The server did not answer within 10 seconds".
+13. [ ] **Detail retry after offline.** Click `EXP-0001`. Set throttling to "Offline". Click `EXP-0002`: the detail view shows "Cannot reach the server". Set throttling to "No throttling". Click `EXP-0002` again: the detail view shows the experiment. While the network is offline, the list can also show "Could not refresh the list. Cannot reach the server" after a 5-second poll; this message clears at the next poll after you set "No throttling".
+14. [ ] **Read-only form during create.** Reset the sequences. Select all text in the "Name" box, then enter `Run D`. Set a custom profile with a latency of 3,000 ms. Click "Create", then try to type in the "Name" box before the answer comes: the text does not change. When the experiment is created, both inputs clear.
+15. [ ] **Slow list is not cancelled.** Set a custom profile with a latency of 7,000 ms. Wait 20 seconds. The Network panel shows `GET /api/experiments` requests that finish with status 200, not a row of cancelled requests. In the other window (not throttled), reset the sequences, enter the name `Run E`, and click "Create": this window shows it within 20 seconds.
+16. [ ] **List time limit.** Set a custom profile with a latency of 11,000 ms. Click "Refresh". After 10 seconds, the list shows "Could not refresh the list. The server did not answer within 10 seconds".

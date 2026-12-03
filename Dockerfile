@@ -6,6 +6,8 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM frontend-build AS frontend-test
+# The check-list sync test compares the README with the headless check script.
+COPY README.md /app/README.md
 RUN npm test && touch /tmp/frontend-tests-passed
 
 FROM python:3.15.2-slim AS runtime

@@ -246,8 +246,11 @@ The list endpoint returns summaries (ID, name, creation time, sequence count).
 
 - **Decision:** a `test` stage in the Dockerfile.
   `docker build --target test .` runs all backend and frontend tests with
-  nothing else installed. No browser end-to-end tests; the README has a short
-  manual checklist for the user interface.
+  nothing else installed. The test stage has no browser. The README has a
+  checklist for the user interface. A person can follow it by hand, or
+  `npm run ui-checks` in `frontend` runs the same checks in headless Chrome
+  on the host (playwright-core, with the Chrome that is installed). A unit test
+  keeps the numbers and titles of the script and the README checklist the same.
 - **Reason:** the backend API tests and the frontend unit tests cover the
   logic. A browser test tool adds about 400 MB and a slower test run.
 

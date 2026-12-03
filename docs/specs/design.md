@@ -313,7 +313,7 @@ docker build --target test .
 6. Moving to the cloud: D1 split, D2 database, D8 push.
 7. Questions for Nuclera: link to requirements.md section 4.
 8. AI tools used: summary from process.md.
-9. Manual user-interface checklist.
+9. User-interface checks: the checklist, and the headless Chrome script that runs it (D11).
 
 ## 12. Calls made after the builder check
 
