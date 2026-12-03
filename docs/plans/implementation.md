@@ -115,7 +115,11 @@ Expected: FAIL with `ModuleNotFoundError: No module named 'app'` or import error
 Run: `.venv/bin/pytest -v`
 Expected: all PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: `config.py` holds every setting name and default once; `main.py` reads none of them directly. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 7: Commit**
 
 ```bash
 git add .gitignore backend
@@ -198,7 +202,11 @@ Use `csv.DictReader`. Check the allowed kinds before reading the file, so a miss
 Run: `.venv/bin/pytest tests/test_alphabet.py -v`
 Expected: all PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: One function for each check if `load_alphabet` is long; error messages share one format (file and row). Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add backend/app/alphabet.py backend/tests/test_alphabet.py
@@ -262,7 +270,11 @@ Add a comment on the case conversion that gives the reason: full Unicode upperca
 Run: `.venv/bin/pytest tests/test_normalise.py -v`
 Expected: all PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: No limit or character set written as a literal outside `config.py`; comments give reasons only. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add backend/app/normalise.py backend/tests/test_normalise.py
@@ -397,6 +409,20 @@ def test_d5_eszett_is_rejected_not_converted():  # Review Focus 2
     sequences[0] = sequences[0] + "ß"
     assert Rule.INVALID_CHARACTER in rules(analyse_sequences(sequences, ALL_CODES))
 
+@pytest.mark.parametrize("make_sequence, rule", [
+    (lambda s: "\ufeff" + s, Rule.INVALID_CHARACTER),               # byte order mark
+    (lambda s: ">screen1", Rule.INVALID_CHARACTER),                 # FASTA header
+    (lambda s: "1 " + s, Rule.INNER_WHITESPACE),                    # line number label
+    (lambda s: s + "*", Rule.INVALID_CHARACTER),                    # stop
+    (lambda s: s[:7] + "-" + s[7:], Rule.INVALID_CHARACTER),        # gap
+    (lambda s: "\uff2d\uff2b\uff34" + s, Rule.INVALID_CHARACTER),  # full-width letters
+], ids=["bom", "fasta_header", "line_label", "stop", "gap", "full_width"])
+def test_d5_table_rejected_inputs(make_sequence, rule):  # design section 10: every D5 row
+    sequences = list(ACCEPT_SET)
+    sequences[2] = make_sequence(sequences[2])
+    errors = errors_for(analyse_sequences(sequences, ALL_CODES), rule)
+    assert (3,) in [e.sequence_numbers for e in errors]
+
 def test_d7_length_limit_applies_after_trim():
     long_ok = ["A" * 2000 + "   "] + ACCEPT_SET[1:]
     too_long = ["A" * 2001] + ACCEPT_SET[1:]
@@ -447,7 +473,11 @@ Private helpers `_longest_common_prefix(values: Sequence[str]) -> str` and `_lon
 Run: `.venv/bin/pytest -v`
 Expected: all PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: Repeated violation building moves to one helper; limits come from `config.py`; `analyse_sequences` reads as the order in design section 7.1. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 7: Commit**
 
 ```bash
 git add backend/app/validation.py backend/tests/sequence_sets.py backend/tests/test_validation.py
@@ -554,7 +584,11 @@ Expected: FAIL with `ModuleNotFoundError`.
 Run: `.venv/bin/pytest -v`
 Expected: all PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: The lock covers only the check, the ID, and the insert; no limit written as a literal. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add backend/app/repository.py backend/tests/test_repository.py
@@ -674,7 +708,11 @@ Expected: FAIL (404 for `/api/experiments`).
 Run: `.venv/bin/pytest -v`
 Expected: all PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: Each route calls `error_response`; no status code or rule ID written twice as a string (use `Rule`). Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add backend/app backend/tests/test_api.py
@@ -754,7 +792,11 @@ Expected: FAIL on the 413 and frontend tests.
 Run: `.venv/bin/pytest -v`
 Expected: all PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: `create_app` reads as a list of steps; the size limit comes from `config.py`. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add backend/app backend/tests/test_app.py
@@ -884,7 +926,11 @@ Expected: FAIL with missing module errors.
 Run: `npm test && npm run build`
 Expected: all tests PASS; build succeeds.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: Types live only in `api.ts`; times come only from `constants.ts`; no backend rule copied (D4). Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 7: Commit**
 
 ```bash
 git add frontend
@@ -906,7 +952,7 @@ git commit -m "Add frontend project with API client and input helpers"
   - `CreateForm(props: { onCreated: (experiment: ExperimentDetail) => void; onDuplicate: (existingId: string) => void })`.
 
 `CreateForm` behaviour:
-- Inputs: name (text, with `maxLength` of 100) and sequences (text area, one per line). Both have labels.
+- Inputs: name (text, no `maxLength`: the name limit is a backend rule, D4) and sequences (text area, one per line). Both have labels.
 - Shows `"<n> of 20 sequences"` from `parseSequenceInput`.
 - `PREVIEW_DEBOUNCE_MS` after the last change to the sequences, calls `validateSequences` through one `createLatestOnly()` instance, and shows `SequencePreview` with the line numbers and `formatViolations` with the lines. No call when there are no lines.
 - Create button: enabled only when the name is not blank, there are exactly 20 lines, and no create request is in progress. While a request is in progress, the button stays disabled, so a double click sends one request.
@@ -932,8 +978,13 @@ Expected:
 - Add a blank line in the middle and a `1` to the fifth sequence. The error says the line number that the text box shows.
 - Create succeeds and the inputs clear. Create again with the same name in lowercase: the duplicate message names `EXP-0001`.
 - A double click on Create sends one request (check the browser's network panel).
+- Paste a name of 101 characters: the input keeps all of it, and Create shows the `name_too_long` error.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: `CreateForm` uses `formatViolations` and `splitSequence`, not its own copies; no inline magic numbers. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add frontend/src
@@ -975,7 +1026,11 @@ Expected:
 - A duplicate name selects the existing experiment in the list.
 - A name `<b>x</b>` shows as those characters, not as bold text.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Refactor**
+
+Look for duplicated logic, values that belong in `config.py` or `constants.ts`, and names that do not say what they hold. For this task: Shared fetch-and-refresh code is in one place; the interval and the listener are removed on unmount. Run the same tests again: all must still pass. Change no behaviour in this step.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add frontend/src

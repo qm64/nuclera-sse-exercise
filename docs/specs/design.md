@@ -91,6 +91,7 @@ Each module has one job. Only `api.py` knows HTTP.
 | `validation.py` | Pure functions: normalised sequences and the alphabet in, an `Analysis` out (section 7). No web code. |
 | `repository.py` | `ExperimentRepository` interface and `InMemoryExperimentRepository` (D2). Assigns IDs and creation times. Enforces unique names and the count limit. This is the cloud boundary: a database version replaces one class. |
 | `api.py` | Routes, request and response models, and the conversion of errors to the error shape (section 7.3). |
+| `body_limit.py` | Middleware that rejects a request body over the limit with 413 (D7). It counts the bytes as they arrive, so a chunked body without a `Content-Length` is also stopped. |
 | `main.py` | Build the app: body-size middleware (D7), routes, an error handler for request-shape errors, and frontend file serving when `SERVE_FRONTEND` is on (D1). |
 
 The server runs as 1 Uvicorn worker on port 8000 (D2).
@@ -185,7 +186,7 @@ one shape, so the frontend has one way to show errors:
     {
       "rule": "middle_length",
       "message": "Middle section is 11 amino acids; must be 2-9",
-      "sequence_numbers": [3, 17],
+      "sequence_numbers": [3],
       "details": { "min": 2, "max": 9, "actual": 11 }
     }
   ]
@@ -202,8 +203,11 @@ one shape, so the frontend has one way to show errors:
 - `details`: rule-specific data. Examples: the character, its code point, and
   its position (`invalid_character`); the existing experiment (`duplicate_name`,
   D6); the common prefix (`prefix_too_short`).
-- `message`: complete text for the user. Invisible characters show as code
-  points (D5).
+- One error for each failing sequence, so that `details` is correct for that
+  sequence.
+- `message`: describes the problem. It does not contain the sequence number:
+  the location is in `sequence_numbers`, and the frontend adds the line number
+  ("Line 4: …"). Invisible characters show as code points (D5).
 
 ## 8. Frontend
 
@@ -212,12 +216,17 @@ One page. No router, no state library, no CSS framework.
 | File | Job |
 | --- | --- |
 | `api.ts` | All API calls and the data types. Uses the browser's `fetch` and the relative path `/api` (D1). |
+| `constants.ts` | Frontend timing constants: preview delay 300 ms, list refresh 5 seconds. |
+| `errorDisplay.ts` | Convert `sequence_numbers` in an error to text-box line numbers ("Line 4: …"), section 7.3. |
+| `segments.ts` | Split one analysed sequence into prefix, middle, and postfix for `SequencePreview`. |
+| `latestOnly.ts` | Keep only the newest preview response, so that a slow, older response cannot replace a newer one. |
 | `parseInput.ts` | Split the text box into lines and drop blank lines (D5). Keep the text-box line number of each sequence, so that errors say "line 5", which is what the user sees, even when blank lines were dropped. |
 | `CreateForm.tsx` | Name and sequences input, count ("18 of 20"), live preview, errors, Create button. Calls `/api/validate` 300 ms after typing stops. |
 | `SequencePreview.tsx` | Show sequences with prefix, middle, and postfix marked. Used by the form and by the detail view. |
 | `ExperimentList.tsx` | Summaries, Refresh button, empty-list message (D9). Refresh on load, after create, on window focus, and every 5 seconds while the tab is visible (D8). |
 | `ExperimentDetail.tsx` | One experiment's sequences, with `SequencePreview`. |
 | `App.tsx` | Page layout. Holds the selected experiment ID. |
+| `styles.css` | Page styles, including the marks for prefix, middle, and postfix. |
 
 Layout:
 

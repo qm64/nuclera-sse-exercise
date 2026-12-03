@@ -153,7 +153,7 @@ change a deployment change only.
 | Input | Action | Reason |
 | --- | --- | --- |
 | Whitespace before or after a sequence, including line endings | Remove | Not visible, no meaning, comes from copy and paste. Rejecting it would reject a correct paste from Windows. |
-| Lowercase letters | Convert to uppercase | The codes have one meaning in either case. |
+| Lowercase letters | Convert to uppercase, ASCII `a`–`z` only | The codes have one meaning in either case. Full Unicode uppercase can change meaning: `ß` becomes `SS`, two valid codes. Other characters stay as they are and the alphabet check rejects them. |
 | Blank lines | Drop (frontend) | Not a sequence. |
 | Whitespace inside a sequence, including line endings | Reject | Grouping or two sequences: unclear. Removing it would join two sequences on one line without an error. |
 | Characters that look empty but are not whitespace (zero-width space U+200B, byte order mark U+FEFF) | Reject | Not in the alphabet. The error shows the code point, because the user cannot see the character. |
@@ -166,11 +166,16 @@ change a deployment change only.
 - **Decision:**
   - Name: leading and trailing whitespace removed, not empty, at most 100
     characters, stored and shown as entered.
+  - A name that contains only invisible characters (Unicode categories Cc and
+    Cf, for example zero-width space U+200B) is empty. Reason: the list would
+    show an entry with no visible name.
   - Names are unique by case-insensitive comparison. A duplicate gets HTTP 409.
     The error gives the existing experiment's ID, stored name, and creation
     time, and states the comparison rule.
   - Each experiment gets a sequential ID shown as `EXP-0007`, and a creation
     time. The list shows both.
+  - The ID lookup ignores case: `exp-0007` finds `EXP-0007`. Reason: people
+    type the ID that they read or hear.
   - The frontend renders names as text, never as HTML.
 - **Reason:** the list is shared. Each entry must be identifiable, and people
   need an ID they can say and type when names are similar.

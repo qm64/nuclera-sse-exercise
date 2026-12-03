@@ -45,3 +45,4 @@ The README section on AI tools comes from this log. Add a row at each step.
 | 2026-12-02 | Spec review | Claude Code with paad `pushback` | Find gaps and ambiguities in the brief. Each decision was made by the author. |
 | 2026-12-02 | Design | Claude Code with superpowers `brainstorming`, plus an independent builder-check subagent | Propose options and draft `docs/specs/design.md`. The author chose the stack (D10), tests (D11), scope (D12), and the store lock. |
 | 2026-12-02 | Plan | Claude Code with superpowers `writing-plans` | Draft `docs/plans/implementation.md` from the design. The author chose subagent-driven execution. |
+| 2026-12-02 | Plan check | Claude Code with paad `alignment` | Compare the plan with the requirements and the design. 5 issues found; the author chose each fix. A refactor step was added to each code task. |
