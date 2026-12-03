@@ -119,7 +119,12 @@ Checks:
 9. [ ] Click an experiment ID in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
 10. [ ] Reset the sequences. Select all text in the "Name" box, then enter `<b>x</b>`. Click "Create". The list shows those characters as text, not as bold text.
 11. [ ] Reset the sequences. Replace the fifth line with `ACDEFGHKLMNPQ` (the prefix and the postfix, with no middle). In the preview, row 5 marks the prefix and the postfix and does not say "overlap". A message starts with "Line 5: There is no middle section".
-12. [ ] Open the Network panel and clear it. Reset the sequences. Enter the name `RUN A` (the name from check 4, in uppercase) and click "Create". A `GET /api/experiments` request follows the `POST` with status 409 at once, not at the next 5-second poll.
+12. [ ] After a duplicate name, the list refreshes at once, not at the next 5-second poll.
+    1. Open the Network panel and clear it. In the "Filter" box, enter `experiments`.
+    2. Reset the sequences. Select all text in the "Name" box, then enter `RUN A` (the name from check 4, in uppercase). Click "Create".
+    3. Click the "Stop recording network log" button (the red circle at the left of the toolbar), so that the polls add no more rows.
+    4. Find the row with status `409`. The next 2 rows are `experiments` (status `200`) and `EXP-0001` (status `200`). The `experiments` row is the refresh. A poll adds only an `experiments` row, never an `EXP-0001` row.
+    5. Click the record button again, and delete the text in the "Filter" box.
 
 The next checks need a slow or offline network. In the Network panel, use the throttling menu (it shows "No throttling" at first). In Chrome, "Add custom profile" makes a profile with a fixed latency. Set the throttling back to "No throttling" after each check.
 
