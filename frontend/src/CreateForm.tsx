@@ -97,6 +97,8 @@ export function CreateForm({ onCreated, onDuplicate }: CreateFormProps) {
         id="experiment-name"
         type="text"
         value={name}
+        // A successful create clears the form, so edits made during the request would be lost.
+        readOnly={isCreating}
         onChange={event => setName(event.target.value)}
       />
       <label htmlFor="experiment-sequences">Sequences (one per line)</label>
@@ -106,6 +108,7 @@ export function CreateForm({ onCreated, onDuplicate }: CreateFormProps) {
         rows={10}
         spellCheck={false}
         value={sequencesText}
+        readOnly={isCreating}
         onChange={event => handleSequencesChange(event.target.value)}
       />
       <p className="sequence-count">{lines.length} of {REQUIRED_SEQUENCE_COUNT} sequences</p>
