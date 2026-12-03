@@ -58,6 +58,10 @@ The brief does not settle some points. [docs/specs/requirements.md](docs/specs/r
 | --- | --- |
 | Length of one sequence | 2,000 amino acids |
 | Size of one request | 64 KB |
+| Length of an experiment name | 100 characters |
+| Positions listed in one error | 20, plus the total count |
+| Sequences checked one by one in a request | 40; above this, only the count error |
+| Time the frontend waits for an answer | 10 seconds |
 | Experiments in the store | 1,000 |
 
 ## Moving to the cloud

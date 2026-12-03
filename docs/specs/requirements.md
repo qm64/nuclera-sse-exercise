@@ -37,8 +37,8 @@ Interpretation:
 
 - C3 applies to each sequence. One sequence out of range rejects the experiment.
 - Middle length = sequence length − longest common prefix − longest common
-  postfix. If the prefix and postfix overlap, the result is 0 or less, and C3
-  rejects the experiment.
+  postfix. If the prefix and postfix meet, the result is 0; if they overlap,
+  it is less than 0. In both cases C3 rejects the experiment.
 
 ## 3. Decisions
 
@@ -123,6 +123,9 @@ change a deployment change only.
   - Each error has a rule ID, a message, and the related data (for example the
     sequence indexes, the common prefix, the middle length). An invalid
     character error gives the sequence index, the character, and its position.
+  - Position lists in an error (invalid characters, whitespace) hold the first
+    20 positions and the total count. Reason: one 64 KB request can hold about
+    64,000 bad characters, and the response must stay small (D7).
   - The frontend checks only the input format (for example 20 non-empty lines)
     and shows backend errors next to the input.
   - `POST /api/validate` returns the analysis (prefix, postfix, middle for each
@@ -139,7 +142,8 @@ change a deployment change only.
   - The backend removes leading and trailing whitespace from each sequence and
     converts it to uppercase, before the alphabet check and before `/validate`.
   - Whitespace inside a sequence rejects it with a clear error.
-  - The frontend drops blank lines.
+  - The frontend drops blank lines. It uses the same whitespace definition as
+    the backend (below), not JavaScript `trim()`.
   - The normalised form is stored and shown.
 - **Rule:** change the input only when the change cannot change its meaning.
   Reject the input when its meaning is unclear.
@@ -188,6 +192,10 @@ All limits are named constants and are listed in the README.
 | --- | --- | --- |
 | Sequence length | 2,000 amino acids | The criteria do not limit prefix or postfix length. |
 | Request body | 64 KB, checked before parsing | 20 × 2,000 letters is 40 KB, plus the name and JSON overhead. |
+| Name length | 100 characters | D6. |
+| Positions in one error | 20, plus the total count | D4. One error must not list thousands of positions. |
+| Sequences analysed in one request | 40 (2 × 20) | Above this, the response gives only the count error. Each sequence can give its own errors, so without this limit a 64 KB request of short sequences gives a response of several MB. |
+| Request time in the frontend | 10 seconds | A request with no answer shows an error, and the list polls continue. |
 | Experiment count | 1,000 | The in-memory store (D2) must not grow without limit. When full, a create gets HTTP 409 with a clear message: the request conflicts with the state of the store. (507 is a WebDAV storage code, so it is not used.) |
 
 The list endpoint returns summaries (ID, name, creation time, sequence count).

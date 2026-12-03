@@ -15,8 +15,8 @@
 - Python 3.15 (`python:3.15.2-slim`). Node 26 LTS (`node:26.14.0-slim`).
 - Backend runtime dependencies: `fastapi`, `uvicorn` only. Backend test dependencies: `pytest`, `httpx2` only (Starlette's test client asks for `httpx2`; `httpx` gives a deprecation warning). Pin each with `==` to the latest release at implementation time.
 - Frontend runtime dependencies: `react`, `react-dom` only. Dev dependencies: what the Vite `react-ts` template installs, plus `vitest`. No router, no state library, no CSS framework, no component test library.
-- Constants (backend `app/config.py`), exact values: `REQUIRED_SEQUENCE_COUNT = 20`, `MIN_PREFIX_LENGTH = 5`, `MIN_POSTFIX_LENGTH = 5`, `MIN_MIDDLE_LENGTH = 2`, `MAX_MIDDLE_LENGTH = 9`, `MAX_SEQUENCE_LENGTH = 2000`, `MAX_NAME_LENGTH = 100`, `MAX_REQUEST_BODY_BYTES = 64 * 1024`, `MAX_EXPERIMENTS = 1000`.
-- Constants (frontend `src/constants.ts`): `REQUIRED_SEQUENCE_COUNT = 20`, `PREVIEW_DEBOUNCE_MS = 300`, `LIST_POLL_INTERVAL_MS = 5000`.
+- Constants (backend `app/config.py`), exact values: `REQUIRED_SEQUENCE_COUNT = 20`, `MIN_PREFIX_LENGTH = 5`, `MIN_POSTFIX_LENGTH = 5`, `MIN_MIDDLE_LENGTH = 2`, `MAX_MIDDLE_LENGTH = 9`, `MAX_SEQUENCE_LENGTH = 2000`, `MAX_NAME_LENGTH = 100`, `MAX_REQUEST_BODY_BYTES = 64 * 1024`, `MAX_EXPERIMENTS = 1000`, `MAX_REPORTED_POSITIONS = 20`, `MAX_ANALYSED_SEQUENCES = 2 * REQUIRED_SEQUENCE_COUNT`.
+- Constants (frontend `src/constants.ts`): `REQUIRED_SEQUENCE_COUNT = 20`, `PREVIEW_DEBOUNCE_MS = 300`, `LIST_POLL_INTERVAL_MS = 5000`, `REQUEST_TIMEOUT_MS = 10000`.
 - All API paths start with `/api`. The frontend uses relative paths only.
 - Names and sequences render as text. Never use `dangerouslySetInnerHTML` or `innerHTML`.
 - Do not copy text or example sequences from the exercise brief. The brief PDF must never be committed or copied into the Docker build context.
@@ -301,13 +301,13 @@ git commit -m "Add sequence and name normalisation"
 
 Rules for `analyse_sequences` (design section 7.1):
 - One violation per failing sequence for `EMPTY_SEQUENCE`, `INNER_WHITESPACE`, `INVALID_CHARACTER`, `SEQUENCE_TOO_LONG`, `MIDDLE_LENGTH`, with `sequence_numbers=(n,)`.
-- `INVALID_CHARACTER` details: `{"invalid": [{"character", "code_point", "position"}, ...]}` for every invalid character, positions from 1. Message: `f"{describe_character(c)} at position {p} is not an allowed amino acid code"`, plus `f" ({k} more)"` when more exist.
-- `INNER_WHITESPACE` details: `{"positions": [...]}`. Message names the first position. Whitespace characters are reported only here, not also as `INVALID_CHARACTER`.
+- `INVALID_CHARACTER` details: `{"invalid": [{"character", "code_point", "position"}, ...], "count": k}`. The list holds the first `MAX_REPORTED_POSITIONS` invalid characters; `count` is the total. Positions from 1. Message: `f"{describe_character(c)} at position {p} is not an allowed amino acid code"`, plus `f" ({k} more)"` when more exist.
+- `INNER_WHITESPACE` details: `{"positions": [...], "count": k}`, with the same cap as `INVALID_CHARACTER`. Message names the first position. Whitespace characters are reported only here, not also as `INVALID_CHARACTER`.
 - `SEQUENCE_TOO_LONG` uses the normalised length. Details `{"max": 2000, "actual": n}`.
-- `SEQUENCE_COUNT` details `{"expected": 20, "actual": n}`. Message `f"Expected 20 sequences; got {n}"`.
+- `SEQUENCE_COUNT` details `{"expected": 20, "actual": n}`. Message `f"Expected 20 sequences; got {n}"`. When `n > MAX_ANALYSED_SEQUENCES`, this is the only violation, and the analysis has no prefix, postfix or sequences.
 - Prefix and postfix use the non-empty sequences only. With fewer than 2 non-empty sequences, both are `""` and C1–C3 are not checked.
 - `PREFIX_TOO_SHORT` and `POSTFIX_TOO_SHORT` have no `sequence_numbers`. Details `{"min": 5, "actual": n, "prefix": "..."}` (or `"postfix"`). Message `f"Longest common prefix '{prefix}' is {n} amino acids; minimum is 5"`.
-- `middle_start = len(prefix)`. `middle_length = len(sequence) - len(prefix) - len(postfix)`, which is 0 or less when they overlap. `MIDDLE_LENGTH` details `{"min": 2, "max": 9, "actual": n}`. Message `f"Middle section is {n} amino acids; must be 2-9"`.
+- `middle_start = len(prefix)`. `middle_length = len(sequence) - len(prefix) - len(postfix)`, which is 0 when they meet and less than 0 when they overlap. `MIDDLE_LENGTH` details `{"min": 2, "max": 9, "actual": n}`. Message `f"Middle section is {n} amino acids; must be 2-9"`; for `n <= 0`, `"There is no middle section between the common prefix and postfix; it must be 2-9 amino acids"`.
 - Messages do not contain the sequence number; the frontend adds the line number.
 - `validate_name`: `NAME_EMPTY` when no character remains that is not whitespace and not Unicode category `Cc` or `Cf`. `NAME_TOO_LONG` details `{"max": 100, "actual": n}`.
 
@@ -831,9 +831,9 @@ export function getExperiment(id: string): Promise<ApiResult<ExperimentDetail>>
 
   A network failure gives `{ ok: false, status: 0, errors: [{ rule: "network", message: "Cannot reach the server" }] }`. An aborted request rejects with the `AbortError`, so that `latestOnly` can ignore it.
 - Produces (other modules):
-  - `parseInput.ts`: `interface InputLine { text: string; lineNumber: number }`; `parseSequenceInput(text: string): InputLine[]`. Splits on `/\r\n|\r|\n/`; drops lines where `text.trim() === ""`; keeps the text unchanged (the backend normalises); line numbers from 1.
+  - `parseInput.ts`: `interface InputLine { text: string; lineNumber: number }`; `parseSequenceInput(text: string): InputLine[]`. Splits on `/\r\n|\r|\n/`; drops lines made only of Python `str.isspace()` characters (D5; not JavaScript `trim()`, which differs for U+001C–U+001F, U+0085 and U+FEFF); keeps the text unchanged (the backend normalises); line numbers from 1.
   - `errorDisplay.ts`: `formatViolations(violations: RuleViolation[], lines?: InputLine[]): string[]`. With `sequence_numbers` and `lines`: `"Line 4: <message>"` or `"Lines 1, 4: <message>"`. With `sequence_numbers` and no `lines`: `"Sequence 2: <message>"`. Without `sequence_numbers`: the message only.
-  - `segments.ts`: `interface Segments { prefix: string; middle: string; postfix: string }`; `splitSequence(s: SequenceAnalysis): Segments | null`. `null` when `middle_length <= 0` (overlap).
+  - `segments.ts`: `interface Segments { prefix: string; middle: string; postfix: string }`; `splitSequence(s: SequenceAnalysis): Segments | null`. `null` when `middle_length < 0` (overlap). At 0 (prefix and postfix meet), the middle is empty.
   - `latestOnly.ts`: `createLatestOnly(): { run<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T | undefined> }`. A new call aborts the previous call's signal. A superseded call resolves to `undefined`, also when its task rejects. Errors from the latest call propagate.
 
 - [ ] **Step 1: Create the project**
@@ -1003,7 +1003,7 @@ git commit -m "Add create form with live preview"
 - Consumes: Tasks 8 and 9.
 - Produces:
   - `ExperimentList(props: { refreshToken: number; selectedId: string | null; onSelect: (id: string) => void })`. Columns: ID, name, local creation time (`toLocaleString`), sequence count. Refresh button. When the list is empty: "No experiments yet. Use the form to create the first one."
-  - `ExperimentDetail(props: { id: string })`: fetches with `getExperiment` when `id` changes; shows the ID, the name, and `SequencePreview` with no line numbers.
+  - `ExperimentDetail(props: { id: string; reloadToken: number })`: fetches with `getExperiment` when `id` or `reloadToken` changes; shows the ID, the name, and `SequencePreview` with no line numbers.
   - `App`: holds `selectedId` and `refreshToken`. `onCreated` increments `refreshToken` and selects the new ID. `onDuplicate` selects the existing ID, so the user sees the experiment the name matches.
 
 List refresh (D8): fetch on mount, when `refreshToken` changes, on the window `focus` event, on the Refresh button, and every `LIST_POLL_INTERVAL_MS` while `document.visibilityState === "visible"`. Remove the interval and the listener on unmount. A failed refresh keeps the last list and shows a short message.

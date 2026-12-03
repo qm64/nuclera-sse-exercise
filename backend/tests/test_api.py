@@ -131,7 +131,7 @@ def post_raw(client, path, payload):
     )
 
 
-def test_lone_surrogate_in_name_is_422_and_list_still_works(client):
+def test_d4_lone_surrogate_in_name_is_422_and_list_still_works(client):
     response = post_raw(
         client, "/api/experiments", {"name": "x" + LONE_SURROGATE, "sequences": ACCEPT_SET}
     )
@@ -141,7 +141,7 @@ def test_lone_surrogate_in_name_is_422_and_list_still_works(client):
 
 
 @pytest.mark.parametrize("path", ["/api/validate", "/api/experiments"])
-def test_lone_surrogate_in_sequence_is_422(client, path):
+def test_d4_lone_surrogate_in_sequence_is_422(client, path):
     sequences = [LONE_SURROGATE + "AAAA", *ACCEPT_SET[1:]]
     response = post_raw(client, path, {"name": "n", "sequences": sequences})
     assert response.status_code == 422

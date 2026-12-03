@@ -142,13 +142,19 @@ left out of steps 4 and 5, because one empty sequence makes the common prefix
 and postfix 0 long for all. Sequences with other step 3 errors stay in: they
 are still strings that can be compared.
 
-If the prefix and postfix overlap in a sequence, its middle length is 0 or
-less, and C3 rejects it.
+If the prefix and postfix meet in a sequence, its middle length is 0. If they
+overlap, it is less than 0. C3 rejects both. The preview marks the prefix and
+postfix for 0, with an empty middle; it cannot mark them for less than 0.
+
+When a request has more than `MAX_ANALYSED_SEQUENCES` (40) sequences, step 2
+gives the count error and steps 3 to 5 do not run (D7).
 
 `POST /api/experiments` checks in this order, and stops at the first group
 that fails:
 
-1. Request size and shape: 413 or 422.
+1. Request size and shape: 413 or 422. Text that contains an unpaired
+   surrogate (for example JSON `"\ud800"`) is a request-shape error: it cannot
+   be encoded as UTF-8, so storing it would make later responses fail.
 2. Name rules and steps 1–5: 422, with all errors from this group.
 3. Store state (duplicate name, store full): 409.
 
@@ -163,6 +169,7 @@ the next attempt, so a 409 is useful only for an otherwise valid experiment.
 | `POST /api/experiments` `{name, sequences}` | 201, experiment detail | 422 criteria or name errors; 409 duplicate name or store full (D6, D7); 413 body too large |
 | `GET /api/experiments` | 200, list of summaries, newest first (D9) | — |
 | `GET /api/experiments/{id}` | 200, experiment detail | 404 |
+| Unknown path or wrong method under `/api` | — | 404 `not_found`; 405 `method_not_allowed` |
 | `GET /api/health` | 200 `{status: "ok"}` | — |
 | `GET /api/docs` | OpenAPI page | — |
 
@@ -181,8 +188,8 @@ IDs: a counter in the repository, shown as `EXP-` plus 4 digits
 
 ### 7.3 Error shape
 
-All error responses (409, 413, 422, and request-shape errors from FastAPI) use
-one shape, so the frontend has one way to show errors:
+All error responses under `/api` (404, 405, 409, 413, 422, and request-shape
+errors from FastAPI) use one shape, so the frontend has one way to show errors:
 
 ```json
 {
@@ -200,18 +207,25 @@ one shape, so the frontend has one way to show errors:
 - `rule`: a fixed ID, for example `sequence_count`, `empty_sequence`,
   `inner_whitespace`, `invalid_character`, `sequence_too_long`,
   `prefix_too_short`, `postfix_too_short`, `middle_length`, `name_empty`,
-  `name_too_long`, `duplicate_name`, `store_full`, `body_too_large`.
+  `name_too_long`, `duplicate_name`, `store_full`, `body_too_large`,
+  `request_shape`, `not_found`, `method_not_allowed`.
 - `sequence_numbers`: positions in the request's `sequences` list, counted
   from 1. Absent for rules that apply to the whole set (C1, C2) or to the
   name. The frontend converts them to text-box line numbers (section 8).
 - `details`: rule-specific data. Examples: the character, its code point, and
-  its position (`invalid_character`: the first `MAX_REPORTED_INVALID_CHARACTERS` (20, in `backend/app/config.py`) only, with `count` for the total); the existing experiment (`duplicate_name`,
-  D6); the common prefix (`prefix_too_short`).
+  its position (`invalid_character`); the whitespace positions
+  (`inner_whitespace`); the existing experiment (`duplicate_name`, D6); the
+  common prefix (`prefix_too_short`). A position list holds the first
+  `MAX_REPORTED_POSITIONS` (20) entries, with `count` for the total (D4).
 - One error for each failing sequence, so that `details` is correct for that
   sequence.
 - `message`: describes the problem. It does not contain the sequence number:
   the location is in `sequence_numbers`, and the frontend adds the line number
   ("Line 4: …"). Invisible characters show as code points (D5).
+  `middle_length` has two messages: "Middle section is n amino acids; must be
+  2-9" when there is a middle, and "There is no middle section between the
+  common prefix and postfix; …" for 0 or less, where a count of amino acids
+  would not be a useful text.
 
 ## 8. Frontend
 
@@ -224,12 +238,12 @@ One page. No router, no state library, no CSS framework.
 | `errorDisplay.ts` | Convert `sequence_numbers` in an error to text-box line numbers ("Line 4: …"), section 7.3. |
 | `segments.ts` | Split one analysed sequence into prefix, middle, and postfix for `SequencePreview`. |
 | `latestOnly.ts` | Keep only the newest preview response, so that a slow, older response cannot replace a newer one. |
-| `parseInput.ts` | Split the text box into lines and drop blank lines (D5). Keep the text-box line number of each sequence, so that errors say "line 5", which is what the user sees, even when blank lines were dropped. |
+| `parseInput.ts` | Split the text box into lines and drop blank lines, with the Python `str.isspace()` whitespace set (D5). Keep the text-box line number of each sequence, so that errors say "line 5", which is what the user sees, even when blank lines were dropped. |
 | `CreateForm.tsx` | Name and sequences input, count ("18 of 20"), live preview, errors, Create button. Calls `/api/validate` 300 ms after typing stops. |
 | `SequencePreview.tsx` | Show sequences with prefix, middle, and postfix marked. Used by the form and by the detail view. |
 | `ExperimentList.tsx` | Summaries, Refresh button, empty-list message (D9). Refresh on load, after create, on window focus, and every 5 seconds while the tab is visible (D8). |
-| `ExperimentDetail.tsx` | One experiment's sequences, with `SequencePreview`. |
-| `App.tsx` | Page layout. Holds the selected experiment ID. |
+| `ExperimentDetail.tsx` | One experiment's sequences, with `SequencePreview`. Loads again on each select, so a click retries a failed load. |
+| `App.tsx` | Page layout. Holds the selected experiment ID. After a create or a duplicate-name error, the list fetches at once. |
 | `styles.css` | Page styles, including the marks for prefix, middle, and postfix. |
 
 Layout:
