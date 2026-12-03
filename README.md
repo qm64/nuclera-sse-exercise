@@ -1,6 +1,98 @@
 # Nuclera SSE Exercise
 
-A web application to create protein screening experiments. Work in progress.
+A web application to create and list protein screening experiments.
+An experiment has a name and 20 amino acid sequences.
+The backend rejects sequences that fail the design criteria and says why.
 
-Requirements, assumptions, and design decisions: [docs/specs/requirements.md](docs/specs/requirements.md).
-Development process and AI tools used: [docs/process.md](docs/process.md).
+## Build, run, and test
+
+You need Docker. Run each command in the repository root.
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| Build | `docker build -t nuclera-exercise .` | Builds the image. It runs no tests. |
+| Run | `docker run --rm -p 8000:8000 nuclera-exercise` | Starts the application. Stop it with Ctrl+C. |
+| Test | `docker build --target test .` | Runs all tests: 15 frontend tests and 105 backend tests. The build fails if one test fails. |
+
+After "Run", open <http://localhost:8000>.
+
+### Settings
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `ALLOWED_KINDS` | Kinds of amino acid code to accept, separated by commas. Values: `standard`, `non_standard`, `ambiguity`. | Not set: all 26 codes |
+
+Example: accept only the 20 standard amino acids.
+
+```
+docker run --rm -p 8000:8000 -e ALLOWED_KINDS=standard nuclera-exercise
+```
+
+## How to use the app
+
+1. Enter a name in the "Name" field.
+2. Paste 20 sequences into the "Sequences" box, one per line.
+3. Read the preview. It marks the prefix, the middle, and the postfix of each sequence. It shows each error next to the input.
+4. Click "Create". The experiment appears in the "Experiments" list. The newest experiment is first.
+5. Click an experiment in the list to see its 20 sequences.
+
+The API documentation is at <http://localhost:8000/api/docs>.
+
+## Assumptions
+
+The brief does not settle some points. [docs/specs/requirements.md](docs/specs/requirements.md) records each decision (D1 to D12) with its reason. These are the main ones:
+
+- **Alphabet (D3).** The allowed codes are the 26 IUPAC codes in [data/amino-acids.csv](data/amino-acids.csv). The brief says each letter is "a single amino acid". The codes `B`, `J`, `X`, and `Z` stand for more than one amino acid. To exclude them, set `ALLOWED_KINDS=standard,non_standard`. To add or remove a code, edit the CSV and rebuild the image.
+- **Input clean-up (D5).** The backend removes whitespace at the start and end of a sequence. It changes lowercase letters to uppercase. It rejects whitespace inside a sequence.
+- **Names and IDs (D6).** A name is unique, and the comparison ignores case. Each experiment gets an ID such as `EXP-0007`.
+- **No description field (D12).** An experiment has only a name and 20 sequences. A description field is a possible extension.
+
+## Limits
+
+- **Memory (D2).** The application keeps experiments in memory, in one process. The application loses all experiments when it restarts.
+
+| Limit (D7) | Value |
+| --- | --- |
+| Length of one sequence | 2,000 amino acids |
+| Size of one request | 64 KB |
+| Experiments in the store | 1,000 |
+
+## Moving to the cloud
+
+- **Split (D1).** Put the frontend bundle on a CDN. Run the backend as a separate container service. The frontend already calls `/api` on a relative path, so this needs no code change. This project uses one image because the brief asks for "a Dockerfile".
+- **Database (D2).** Replace the in-memory store with a shared database. A unique index on the lowercase name replaces the lock in the store.
+- **Push (D8).** The frontend now polls the list every 5 seconds. Server-Sent Events can replace this. With several backend instances, they need a shared message channel.
+
+## Questions for Nuclera
+
+Six questions can change a decision. See section 4 of [docs/specs/requirements.md](docs/specs/requirements.md#4-questions-for-nuclera).
+
+## AI tools used
+
+Claude Code did the work, with the superpowers skills and the paad skills. The author chose each decision. Sub-agents wrote the code in 12 tasks. A second sub-agent reviewed each task. The full log is in [docs/process.md](docs/process.md).
+
+## Manual user-interface checklist
+
+The tests do not use a browser. Check the interface by hand.
+
+Set up:
+
+1. Start the application with the "Run" command above. Open <http://localhost:8000> in two browser windows.
+2. Make 20 valid sequences. Run this command in the repository root, then paste its output into the "Sequences" box:
+
+   ```
+   python3 -c "import sys; sys.path.insert(0, 'backend'); from tests.sequence_sets import ACCEPT_SET; print('\n'.join(ACCEPT_SET))"
+   ```
+
+Checks:
+
+- [ ] Before the first create, the list shows "No experiments yet".
+- [ ] After you paste the 20 sequences, the count shows "20 of 20 sequences". The preview shows no errors and marks the parts.
+- [ ] Add a blank line in the middle of the text and a `1` in the fifth sequence. The error gives the line number that the text box shows.
+- [ ] Remove the changes. Enter a name and click "Create". The experiment is created and the inputs clear.
+- [ ] Create again with the same name in lowercase. The message names `EXP-0001`, and the list selects that experiment.
+- [ ] Double-click "Create". The browser sends one request (see the network panel in the browser developer tools).
+- [ ] Paste a name of 101 characters. The field keeps all of it. "Create" shows the `name_too_long` error.
+- [ ] Create an experiment in window 1. Window 2 shows it within 5 seconds.
+- [ ] Click a row in the list. The detail view shows 20 sequences with the prefix, middle, and postfix marked.
+- [ ] Create an experiment named `<b>x</b>`. The list shows those characters as text, not as bold text.

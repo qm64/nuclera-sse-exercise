@@ -28,7 +28,7 @@ used. Requirements and design decisions are in
 | 2. Design | superpowers `brainstorming` skill | Design spec |
 | 3. Plan | superpowers `writing-plans` skill | Implementation plan |
 | 4. Plan check against the spec | paad `alignment` skill | Corrections to the spec or plan |
-| 5. Build | superpowers `test-driven-development` skill | Code and tests |
+| 5. Build | superpowers `subagent-driven-development` with TDD | Code and tests |
 | 6. Review before submission | paad `agentic-review` skill | Fixes |
 | 7. README, then publish | — | Public repository |
 
@@ -46,3 +46,4 @@ The README section on AI tools comes from this log. Add a row at each step.
 | 2026-12-02 | Design | Claude Code with superpowers `brainstorming`, plus an independent builder-check subagent | Propose options and draft `docs/specs/design.md`. The author chose the stack (D10), tests (D11), scope (D12), and the store lock. |
 | 2026-12-02 | Plan | Claude Code with superpowers `writing-plans` | Draft `docs/plans/implementation.md` from the design. The author chose subagent-driven execution. |
 | 2026-12-02 | Plan check | Claude Code with paad `alignment` | Compare the plan with the requirements and the design. 5 issues found; the author chose each fix. A refactor step was added to each code task. |
+| 2026-12-03 | Build | Claude Code with superpowers `subagent-driven-development` | One implementer subagent for each of 12 tasks (Claude Sonnet 5.5; one task Claude Haiku 5.5). One independent reviewer subagent for each task (Sonnet, Opus, or Haiku, by risk). Reviews led to 4 fix rounds: alphabet error line numbers, test names with criterion IDs, store concurrency tests that fail without the lock, absent (not null) error fields. Rulings: test client dependency `httpx2` replaces `httpx` (Starlette deprecation); browser checks are a manual checklist in the README, because the subagents have no browser. |
