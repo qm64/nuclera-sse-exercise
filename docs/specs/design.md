@@ -109,9 +109,10 @@ method, `add_if_name_unique`, and an explicit lock holds them together:
 - All routes are `async def`, so all route code runs on one event loop.
 - A database version of the repository replaces the lock with a unique index
   on the name; the database then makes the guarantee.
-- Rejected: `async def` alone with no lock. It is also safe today, but only
-  while no `await` occurs between the check and the insert, which the code
-  does not show.
+- Rejected: `async def` alone with no lock. It is safe today only while every
+  route stays `async def` and no route uses a thread pool. The explicit lock
+  keeps the rule if a route moves to a thread pool or a later change adds
+  threads, and it states the rule in the code.
 
 FastAPI's default documentation paths (`/docs`, `/openapi.json`) are moved
 under `/api`, so that they do not clash with the frontend files at `/`.
@@ -204,7 +205,7 @@ one shape, so the frontend has one way to show errors:
   from 1. Absent for rules that apply to the whole set (C1, C2) or to the
   name. The frontend converts them to text-box line numbers (section 8).
 - `details`: rule-specific data. Examples: the character, its code point, and
-  its position (`invalid_character`: the first 20 only, with `count` for the total); the existing experiment (`duplicate_name`,
+  its position (`invalid_character`: the first `MAX_REPORTED_INVALID_CHARACTERS` (20, in `backend/app/config.py`) only, with `count` for the total); the existing experiment (`duplicate_name`,
   D6); the common prefix (`prefix_too_short`).
 - One error for each failing sequence, so that `details` is correct for that
   sequence.

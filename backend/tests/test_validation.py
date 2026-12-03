@@ -141,10 +141,27 @@ def test_c3_overlap_message_names_the_overlap():
     analysis = analyse_sequences(["ACDEFGHIKL"] * 20, ALL_CODES)
     [error] = errors_for(analysis, Rule.MIDDLE_LENGTH)[:1]
     assert error.message == (
-        "Common prefix and postfix overlap, so there is no middle section; "
+        "There is no middle section between the common prefix and postfix; "
         "it must be 2-9 amino acids"
     )
     assert error.details == {"min": 2, "max": 9, "actual": -10}
+
+
+def test_c3_prefix_and_postfix_meeting_give_middle_of_zero():
+    # Every sequence must match the common prefix and postfix with no middle.
+    # Identical sequences always overlap, so half the set has a zero middle and half a valid one.
+    middles = make_middles(10, [5, 6, 7, 8, 9])
+    sequences = build_set("ACDEFGH", [""] * 10, "KLMNPQ") + build_set("ACDEFGH", middles, "KLMNPQ")
+    analysis = analyse_sequences(sequences, ALL_CODES)
+    assert (analysis.prefix, analysis.postfix) == ("ACDEFGH", "KLMNPQ")
+    zero = [s for s in analysis.sequences if s.middle_length == 0]
+    assert len(zero) == 10
+    [error] = errors_for(analysis, Rule.MIDDLE_LENGTH)[:1]
+    assert error.message == (
+        "There is no middle section between the common prefix and postfix; "
+        "it must be 2-9 amino acids"
+    )
+    assert error.details["actual"] == 0
 
 
 def test_c3_long_middle_message_gives_the_length():

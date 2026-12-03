@@ -211,9 +211,9 @@ def _check_middles(analyses: Sequence[SequenceAnalysis]) -> list[RuleViolation]:
 
 def _middle_message(middle_length: int) -> str:
     allowed = f"{MIN_MIDDLE_LENGTH}-{MAX_MIDDLE_LENGTH} amino acids"
-    # A negative length would confuse the user; the real cause is the overlap.
+    # Zero means prefix and postfix meet; negative means they overlap. The text covers both.
     if middle_length <= 0:
-        return f"Common prefix and postfix overlap, so there is no middle section; it must be {allowed}"
+        return f"There is no middle section between the common prefix and postfix; it must be {allowed}"
     return f"Middle section is {middle_length} amino acids; must be {MIN_MIDDLE_LENGTH}-{MAX_MIDDLE_LENGTH}"
 
 
