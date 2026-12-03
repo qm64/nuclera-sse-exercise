@@ -1,4 +1,4 @@
-FROM node:22-slim AS frontend-build
+FROM node:26.14.0-slim AS frontend-build
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -8,7 +8,7 @@ RUN npm run build
 FROM frontend-build AS frontend-test
 RUN npm test && touch /tmp/frontend-tests-passed
 
-FROM python:3.14-slim AS runtime
+FROM python:3.15.2-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SERVE_FRONTEND=true
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt

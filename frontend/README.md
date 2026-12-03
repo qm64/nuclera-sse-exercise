@@ -2,7 +2,7 @@
 
 This folder holds the user interface: React, TypeScript, and Vite. The root [README](../README.md) explains the whole project.
 
-Set up the backend once: `cd backend && python3.14 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`.
+Set up the backend once: `cd backend && python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`.
 
 Commands, run in this folder:
 

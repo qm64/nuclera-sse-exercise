@@ -6,13 +6,13 @@
 
 **Architecture:** A FastAPI backend holds all rules and the in-memory store, and serves the built React frontend from the same origin. The validation logic is pure functions with no web code. The store is behind a repository interface, which is the cloud boundary.
 
-**Tech Stack:** Python 3.14, FastAPI, Uvicorn, pytest, httpx2; Node 22, React, TypeScript, Vite, Vitest; Docker.
+**Tech Stack:** Python 3.15, FastAPI, Uvicorn, pytest, httpx2; Node 26 LTS, React, TypeScript, Vite, Vitest; Docker.
 
 **Spec:** [docs/specs/design.md](../specs/design.md), which refers to the decisions in [docs/specs/requirements.md](../specs/requirements.md). Read both before Task 1.
 
 ## Global Constraints
 
-- Python 3.14 (`python:3.14-slim`). Node 22 (`node:22-slim`).
+- Python 3.15 (`python:3.15.2-slim`). Node 26 LTS (`node:26.14.0-slim`).
 - Backend runtime dependencies: `fastapi`, `uvicorn` only. Backend test dependencies: `pytest`, `httpx2` only (Starlette's test client asks for `httpx2`; `httpx` gives a deprecation warning). Pin each with `==` to the latest release at implementation time.
 - Frontend runtime dependencies: `react`, `react-dom` only. Dev dependencies: what the Vite `react-ts` template installs, plus `vitest`. No router, no state library, no CSS framework, no component test library.
 - Constants (backend `app/config.py`), exact values: `REQUIRED_SEQUENCE_COUNT = 20`, `MIN_PREFIX_LENGTH = 5`, `MIN_POSTFIX_LENGTH = 5`, `MIN_MIDDLE_LENGTH = 2`, `MAX_MIDDLE_LENGTH = 9`, `MAX_SEQUENCE_LENGTH = 2000`, `MAX_NAME_LENGTH = 100`, `MAX_REQUEST_BODY_BYTES = 64 * 1024`, `MAX_EXPERIMENTS = 1000`.
@@ -58,7 +58,7 @@ Spec-implied failures that no decision names directly. Each has a test in its ow
 
 `backend/requirements.txt`: `fastapi==<latest>`, `uvicorn==<latest>`. `backend/requirements-dev.txt`: `-r requirements.txt`, `pytest==<latest>`, `httpx2==<latest>`. `backend/pytest.ini`: `[pytest]` with `testpaths = tests` and `pythonpath = .`. Add to `.gitignore`: `.venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/`, `dist/`.
 
-Run: `cd backend && python3.14 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
+Run: `cd backend && python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
 Expected: installs with no error.
 
 - [ ] **Step 2: Write the failing tests**
@@ -1053,10 +1053,10 @@ Entries: `.git`, `*.pdf`, `**/node_modules`, `**/dist`, `**/.venv`, `**/__pycach
 
 - [ ] **Step 2: Write `Dockerfile`**
 
-Stages in this order: `frontend-build` (from `node:22-slim`), `frontend-test` (from `frontend-build`), `runtime` (from `python:3.14-slim`), `test` (from `runtime`), `final` (from `runtime`). The last stage is the default, so `final` must be last.
+Stages in this order: `frontend-build` (from `node:26.14.0-slim`), `frontend-test` (from `frontend-build`), `runtime` (from `python:3.15.2-slim`), `test` (from `runtime`), `final` (from `runtime`). The last stage is the default, so `final` must be last.
 
 ```dockerfile
-FROM node:22-slim AS frontend-build
+FROM node:26.14.0-slim AS frontend-build
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -1066,7 +1066,7 @@ RUN npm run build
 FROM frontend-build AS frontend-test
 RUN npm test && touch /tmp/frontend-tests-passed
 
-FROM python:3.14-slim AS runtime
+FROM python:3.15.2-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SERVE_FRONTEND=true
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
