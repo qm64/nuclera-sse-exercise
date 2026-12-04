@@ -7,11 +7,11 @@ from app.normalise import describe_character, normalise_name, normalise_sequence
     ("acdefgh", "ACDEFGH"),
     ("  MKT\r\n", "MKT"),
     ("\xa0MKT\xa0", "MKT"),              # no-break space is whitespace
-    (" MKT ", "MKT"),          # line and paragraph separators are whitespace
+    ("\u2028MKT\u2029", "MKT"),          # line and paragraph separators are whitespace
     ("\tMKT\v\f\x85", "MKT"),
     ("MK T", "MK T"),                    # inner whitespace is kept; validation rejects it
-    ("​MKT", "​MKT"),          # zero-width space is not whitespace, so not removed
-    ("﻿MKT", "﻿MKT"),          # byte order mark is not whitespace, so not removed
+    ("\u200bMKT", "\u200bMKT"),          # zero-width space is not whitespace, so not removed
+    ("\ufeffMKT", "\ufeffMKT"),          # byte order mark is not whitespace, so not removed
 ])
 def test_d5_normalise_sequence(raw, expected):
     assert normalise_sequence(raw) == expected
@@ -30,8 +30,8 @@ def test_d6_normalise_name_trims_and_keeps_case():
     ("J", "'J'"),
     ("\xe9", "'\xe9'"),
     (" ", "U+0020"),
-    ("​", "U+200B"),
-    ("﻿", "U+FEFF"),
+    ("\u200b", "U+200B"),
+    ("\ufeff", "U+FEFF"),
     ("\n", "U+000A"),
 ])
 def test_d5_describe_character(character, expected):

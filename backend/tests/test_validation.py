@@ -127,7 +127,7 @@ def test_d4_fewer_than_two_sequences_gives_no_prefix():
 @pytest.mark.parametrize("raw, name, rule", [
     ("  Screen 1 ", "Screen 1", None),
     ("", "", Rule.NAME_EMPTY),
-    (" \u200b", "\u200b", Rule.NAME_EMPTY),  # Review Focus 3
+    ("\u00a0\u200b", "\u200b", Rule.NAME_EMPTY),  # Review Focus 3
     ("x" * 100, "x" * 100, None),
     ("x" * 101, "x" * 101, Rule.NAME_TOO_LONG),
 ])

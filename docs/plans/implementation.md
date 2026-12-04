@@ -31,7 +31,7 @@ Spec-implied failures that no decision names directly. Each has a test in its ow
 
 1. `ALLOWED_KINDS` with a misspelt kind (`standrad`) gives an empty alphabet, and every experiment is rejected with no clear cause. Expected: the app does not start, and the error names the valid kinds. Test: Task 2.
 2. `"ß".upper()` is `"SS"` in Python, so a full Unicode uppercase converts an invalid character into valid codes. Expected: only ASCII `a`–`z` change case; `ß` is rejected. Test: Task 3.
-3. A name that contains only invisible characters (`"​"`) passes "not empty" and shows as a blank row in the shared list. Expected: rejected as `name_empty`. Test: Task 4.
+3. A name that contains only invisible characters (`"\u200b"`) passes "not empty" and shows as a blank row in the shared list. Expected: rejected as `name_empty`. Test: Task 4.
 4. A request body larger than 64 KB sent with no `Content-Length` header (chunked) passes a header-only size check. Expected: 413. Test: Task 7.
 5. Preview responses that arrive out of order show the analysis of older text. Expected: only the latest request's result is shown. Test: Task 8.
 
@@ -232,12 +232,12 @@ git commit -m "Add amino acid alphabet loader with startup checks"
 @pytest.mark.parametrize("raw, expected", [
     ("acdefgh", "ACDEFGH"),
     ("  MKT\r\n", "MKT"),
-    (" MKT ", "MKT"),
-    (" MKT ", "MKT"),
+    ("\u00a0MKT\u00a0", "MKT"),
+    ("\u2028MKT\u2029", "MKT"),
     ("\tMKT\v\f\x85", "MKT"),
     ("MK T", "MK T"),            # inner whitespace is kept; validation rejects it
-    ("​MKT", "​MKT"),  # not whitespace, so not removed
-    ("﻿MKT", "﻿MKT"),
+    ("\u200bMKT", "\u200bMKT"),  # not whitespace, so not removed
+    ("\ufeffMKT", "\ufeffMKT"),
 ])
 def test_d5_normalise_sequence(raw, expected):
     assert normalise_sequence(raw) == expected
@@ -250,7 +250,7 @@ def test_d6_normalise_name_trims_and_keeps_case():
     assert normalise_name("  Screen 1 \r\n") == "Screen 1"
 
 @pytest.mark.parametrize("character, expected", [
-    ("J", "'J'"), ("é", "'é'"), (" ", "U+0020"), ("​", "U+200B"), ("﻿", "U+FEFF"), ("\n", "U+000A"),
+    ("J", "'J'"), ("é", "'é'"), (" ", "U+0020"), ("\u200b", "U+200B"), ("\ufeff", "U+FEFF"), ("\n", "U+000A"),
 ])
 def test_d5_describe_character(character, expected):
     assert describe_character(character) == expected
@@ -393,10 +393,10 @@ def test_d5_inner_whitespace_is_rejected():
 
 def test_d3_invalid_character_reports_code_point_and_position():
     sequences = list(ACCEPT_SET)
-    sequences[2] = sequences[2][:7] + "​" + sequences[2][7:]
+    sequences[2] = sequences[2][:7] + "\u200b" + sequences[2][7:]
     [error] = errors_for(analyse_sequences(sequences, ALL_CODES), Rule.INVALID_CHARACTER)
     assert error.sequence_numbers == (3,)
-    assert error.details == {"invalid": [{"character": "​", "code_point": "U+200B", "position": 8}]}
+    assert error.details == {"invalid": [{"character": "\u200b", "code_point": "U+200B", "position": 8}]}
     assert "U+200B at position 8" in error.message
 
 def test_d3_restricted_alphabet_rejects_other_codes():
@@ -449,7 +449,7 @@ def test_d4_fewer_than_two_sequences_gives_no_prefix():
 @pytest.mark.parametrize("raw, name, rule", [
     ("  Screen 1 ", "Screen 1", None),
     ("", "", Rule.NAME_EMPTY),
-    (" ​", "​", Rule.NAME_EMPTY),  # Review Focus 3
+    ("\u00a0\u200b", "\u200b", Rule.NAME_EMPTY),  # Review Focus 3
     ("x" * 100, "x" * 100, None),
     ("x" * 101, "x" * 101, Rule.NAME_TOO_LONG),
 ])
